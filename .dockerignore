@@ -1,0 +1,13 @@
+.env
+.env.*
+.venv/
+data/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.claude/
+eval/results/
+eval/*.jsonl
+.git/
+*.md
+!deploy/hf-space/README.md

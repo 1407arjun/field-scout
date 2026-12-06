@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% from "admin/_fields.html" import site_fields %}
+{% block content %}
+<h1>Add documentation site</h1>
+{% if errors %}<ul class="error">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+<form method="post" action="/admin/sites" class="card site-form">
+  {{ site_fields(form, True, defaults) }}
+  <div class="row"><button class="primary">Save site</button><a href="/admin/">Cancel</a></div>
+  <p class="muted small">After saving, run <em>Refresh</em> on the site page to crawl and index its docs.</p>
+</form>
+{% endblock %}

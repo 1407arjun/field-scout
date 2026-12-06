@@ -1,0 +1,69 @@
+# Per-site configuration.
+#   form_domains: hostnames whose forms this site's docs explain
+#   seeds:        crawl starting points
+#   allow:        URL prefixes the crawler may follow (scheme+host+path prefix)
+#   deny:         substrings that exclude a URL
+#   max_pages:    crawl cap
+sites:
+  github:
+    name: GitHub
+    form_domains: [github.com]
+    seeds:
+      - https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository
+      - https://docs.github.com/en/repositories/creating-and-managing-repositories
+      - https://docs.github.com/en/account-and-profile
+      - https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
+      - https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions
+    allow:
+      - https://docs.github.com/en/repositories/creating-and-managing-repositories
+      - https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features
+      - https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository
+      - https://docs.github.com/en/account-and-profile
+      - https://docs.github.com/en/authentication
+      - https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions
+      - https://docs.github.com/en/get-started/git-basics/ignoring-files
+      - https://docs.github.com/en/get-started/learning-about-github
+    deny: ["?", "/enterprise-", "/rest/", "/graphql/"]
+    max_pages: 400
+  gitlab:
+    name: GitLab
+    form_domains: [gitlab.com]
+    seeds:
+      - https://docs.gitlab.com/user/project/
+      - https://docs.gitlab.com/user/project/working_with_projects/
+      - https://docs.gitlab.com/user/profile/
+      - https://docs.gitlab.com/user/group/
+    allow:
+      - https://docs.gitlab.com/user/project/
+      - https://docs.gitlab.com/user/profile/
+      - https://docs.gitlab.com/user/group/
+      - https://docs.gitlab.com/user/public_access/
+    deny: ["?", "/api/", "/development/", "/administration/"]
+    max_pages: 400
+  pypi:
+    name: PyPI
+    form_domains: [pypi.org, test.pypi.org]
+    seeds:
+      - https://pypi.org/help/
+      - https://docs.pypi.org/
+      - https://policies.python.org/pypi.org/Terms-of-Service/
+    allow:
+      - https://pypi.org/help/
+      - https://docs.pypi.org/
+      - https://policies.python.org/pypi.org/
+    deny: ["?"]
+    max_pages: 200
+  zenodo:
+    name: Zenodo
+    form_domains: [zenodo.org, sandbox.zenodo.org]
+    seeds:
+      - https://help.zenodo.org/docs/
+      - https://about.zenodo.org/policies/
+      - https://about.zenodo.org/terms/
+    allow:
+      - https://help.zenodo.org/docs/
+      - https://about.zenodo.org/policies/
+      - https://about.zenodo.org/terms/
+      - https://about.zenodo.org/principles/
+    deny: ["?"]
+    max_pages: 300

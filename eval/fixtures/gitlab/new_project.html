@@ -1,0 +1,19 @@
+<!-- RECONSTRUCTED fixture: mirrors https://gitlab.com/projects/new#blank_project (login required). -->
+<html><head><title>New Project · GitLab</title></head><body><main>
+<h1>Create blank project</h1>
+<p>Create a blank project to store your files, plan your work, and collaborate on code.</p>
+<form>
+<label for="project_name">Project name</label>
+<input id="project_name" name="project[name]" type="text" placeholder="My awesome project" aria-describedby="name-help">
+<p id="name-help">Must start with a lowercase or uppercase letter, digit, emoji, or underscore. Can also contain dots, pluses, dashes, or spaces.</p>
+<label for="project_namespace">Project URL</label><select id="project_namespace" name="project[namespace_id]"><option>Pick a group or namespace</option></select>
+<label for="project_path">Project slug</label><input id="project_path" name="project[path]" type="text" placeholder="my-awesome-project">
+<label for="deployment_target">Project deployment target (optional)</label><select id="deployment_target" name="project[project_setting_attributes][target_platforms]"><option>Select the deployment target</option></select>
+<fieldset><legend>Visibility Level</legend>
+<label><input type="radio" name="project[visibility_level]" value="0"> Private</label>
+<label><input type="radio" name="project[visibility_level]" value="10"> Internal</label>
+<label><input type="radio" name="project[visibility_level]" value="20"> Public</label></fieldset>
+<h2>Project Configuration</h2>
+<label><input type="checkbox" id="project_initialize_with_readme" name="project[initialize_with_readme]"> Initialize repository with a README</label>
+<label><input type="checkbox" id="project_initialize_with_sast" name="project[initialize_with_sast]"> Enable Static Application Security Testing (SAST)</label>
+</form></main></body></html>

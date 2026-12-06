@@ -1,0 +1,23 @@
+<!-- RECONSTRUCTED fixture: mirrors the field structure of https://github.com/new (login required).
+     Replace with a real "Save Page As" snapshot when available. -->
+<html><head><title>Create a New Repository</title></head><body><main>
+<h1>Create a new repository</h1>
+<p>A repository contains all project files, including the revision history.</p>
+<form>
+<h2>General</h2>
+<label for="owner">Owner</label><select id="owner" name="owner"><option>me</option></select>
+<label for="repository_name">Repository name</label>
+<input id="repository_name" name="repository[name]" type="text" aria-describedby="name-hint">
+<span id="name-hint">Great repository names are short and memorable.</span>
+<label for="repository_description">Description</label>
+<input id="repository_description" name="repository[description]" type="text">
+<h2>Configuration</h2>
+<fieldset><legend>Choose visibility</legend>
+<label><input type="radio" name="repository[visibility]" value="public"> Public</label>
+<label><input type="radio" name="repository[visibility]" value="private"> Private</label></fieldset>
+<label><input type="checkbox" id="repository_auto_init" name="repository[auto_init]"> Add README</label>
+<label for="gitignore">Add .gitignore</label><select id="gitignore" name="repository[gitignore_template]"><option>No .gitignore</option></select>
+<label for="license">Add license</label><select id="license" name="repository[license_template]"><option>No license</option></select>
+<label for="template">Start with a template</label><select id="template" name="template_repository_id"><option>No template</option></select>
+<label><input type="checkbox" name="include_all_branches"> Include all branches</label>
+</form></main></body></html>

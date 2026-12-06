@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}FieldScout admin{% endblock %}</title>
+<link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/admin/">FieldScout <span>admin</span></a>
+  {% if is_admin %}
+  <nav>
+    <a href="/admin/">Sites</a>
+    <a href="/admin/sites/new">Add site</a>
+    <a href="/admin/export">Export YAML</a>
+    <form method="post" action="/admin/logout" class="inline"><button class="link">Log out</button></form>
+  </nav>
+  {% endif %}
+</header>
+<main>{% block content %}{% endblock %}</main>
+<script src="/admin/static/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!-- RECONSTRUCTED fixture: mirrors https://zenodo.org/uploads/new (login required). -->
+<html><head><title>New upload | Zenodo</title></head><body><main>
+<h1>New upload</h1>
+<form>
+<h2>Files</h2>
+<label><input type="checkbox" name="files_enabled"> Metadata-only record</label>
+<h2>Basic information</h2>
+<label for="doi">Do you already have a DOI for this upload?</label>
+<input id="doi" name="pids.doi" type="text" placeholder="Copy/paste your existing DOI here..." aria-describedby="doi-help">
+<p id="doi-help">A DOI allows your upload to be easily and unambiguously cited.</p>
+<label for="resource_type">Resource type</label><select id="resource_type" name="metadata.resource_type"><option>Select resource type</option></select>
+<label for="title">Title</label><input id="title" name="metadata.title" type="text">
+<label for="publication_date">Publication date</label><input id="publication_date" name="metadata.publication_date" type="text" placeholder="YYYY-MM-DD" aria-describedby="pubdate-help">
+<p id="pubdate-help">In case your upload was already published elsewhere, please use the date of the first publication. Format: YYYY-MM-DD, YYYY-MM or YYYY.</p>
+<h3>Creators</h3>
+<label for="creator_name">Family name</label><input id="creator_name" name="metadata.creators.0.person_or_org.family_name" type="text">
+<label for="creator_orcid">Identifiers</label><input id="creator_orcid" name="metadata.creators.0.person_or_org.identifiers" type="text" placeholder="e.g. ORCID, ISNI or GND">
+<label for="creator_affiliation">Affiliations</label><input id="creator_affiliation" name="metadata.creators.0.affiliations" type="text">
+<label for="description">Description</label><textarea id="description" name="metadata.description"></textarea>
+<label for="license">Licenses</label><input id="license" name="metadata.rights" type="text" aria-describedby="license-help">
+<p id="license-help">The selected license applies to all files in this record.</p>
+<h2>Recommended information</h2>
+<label for="keywords">Keywords and subjects</label><input id="keywords" name="metadata.subjects" type="text">
+<label for="version">Version</label><input id="version" name="metadata.version" type="text" placeholder="v1.0.0" aria-describedby="version-help">
+<p id="version-help">Mostly relevant for software and dataset uploads. A semantic version string is preferred.</p>
+<label for="publisher">Publisher</label><input id="publisher" name="metadata.publisher" type="text">
+<label for="languages">Languages</label><input id="languages" name="metadata.languages" type="text">
+<h2>Funding</h2>
+<label for="funding">Awards</label><input id="funding" name="metadata.funding" type="text" placeholder="Search for a funder by name">
+<h2>Related works</h2>
+<label for="related_identifier">Identifier</label><input id="related_identifier" name="metadata.related_identifiers.0.identifier" type="text" placeholder="e.g. 10.5281/zenodo.123 or https://...">
+<label for="relation_type">Relation</label><select id="relation_type" name="metadata.related_identifiers.0.relation_type"><option>Select relation...</option></select>
+<h2>Visibility</h2>
+<fieldset><legend>Full record</legend>
+<label><input type="radio" name="access.record" value="public"> Public</label>
+<label><input type="radio" name="access.record" value="restricted"> Restricted</label></fieldset>
+<label><input type="checkbox" name="access.embargo.active"> Apply an embargo</label>
+<label for="embargo_until">Embargo until</label><input id="embargo_until" name="access.embargo.until" type="text" placeholder="YYYY-MM-DD">
+<h2>Communities</h2>
+<label for="community">Select a community</label><input id="community" name="community" type="text">
+</form></main></body></html>

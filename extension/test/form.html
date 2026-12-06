@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>FieldScout test form</title>
+<style>body{font:14px system-ui;max-width:640px;margin:24px auto;padding:0 16px}label{display:block;margin-top:12px}input,select,textarea{display:block;margin-top:4px;padding:6px;width:320px}.spacer{height:900px}</style>
+</head>
+<body>
+  <h1>Create a new repository</h1>
+  <p>Test page for the FieldScout extension. With the extension installed, focus a field and click the “?” badge.</p>
+  <h2>General</h2>
+  <label for="repo">Repository name</label>
+  <input id="repo" name="repository[name]" placeholder="my-project" aria-describedby="repo-hint">
+  <small id="repo-hint">Great repository names are short and memorable.</small>
+
+  <label>Description (excerpt mode) <input name="description" placeholder="Short description"></label>
+
+  <div>Nothing documented here</div>
+  <input name="nothing_field" id="nothing">
+
+  <fieldset><legend>Visibility</legend>
+    <select aria-label="Visibility" name="visibility"><option>Public</option><option>Private</option></select>
+  </fieldset>
+
+  <label><input type="checkbox" id="cb" name="auto_init" style="display:inline;width:auto"> Add a README file</label>
+
+  <h3>Skipped (no badge)</h3>
+  <input type="submit" value="Create" id="submit"> <input type="hidden" name="h">
+
+  <div id="dynamic"></div>
+  <button id="add" type="button">Add a field dynamically</button>
+  <div class="spacer"></div>
+  <textarea aria-labelledby="ta-l" name="readme"></textarea><span id="ta-l">README contents</span>
+
+  <script>
+    document.getElementById("add").onclick = () => {
+      const i = document.createElement("input");
+      i.placeholder = "Dynamically added"; i.name = "dyn";
+      document.getElementById("dynamic").appendChild(i);
+      i.focus();
+    };
+  </script>
+  <!-- When served by mock_server.py, load content.js through a shim (no extension needed). -->
+  <script>
+    // Wait briefly so an installed extension (document_idle) can claim the page first.
+    if (location.pathname.startsWith("/test/")) setTimeout(() => {
+      if (document.documentElement.hasAttribute("data-fieldscout")) return;
+      const s1 = document.createElement("script"); s1.src = "/test/chrome_shim.js";
+      s1.onload = () => { const s2 = document.createElement("script"); s2.src = "/test/content.js"; document.body.appendChild(s2); };
+      document.body.appendChild(s1);
+    }, 500);
+  </script>
+</body>
+</html>

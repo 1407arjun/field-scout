@@ -1,0 +1,18 @@
+<!-- RECONSTRUCTED fixture: mirrors https://github.com/settings/personal-access-tokens/new (login required). -->
+<html><head><title>New Fine-grained Personal Access Token</title></head><body><main>
+<h1>New fine-grained personal access token</h1>
+<p>Create a fine-grained, repository-scoped token suitable for personal API use and for using Git over HTTPS.</p>
+<form>
+<label for="token_name">Token name</label>
+<input id="token_name" name="user_programmatic_access[name]" type="text" aria-describedby="token-name-note">
+<p id="token-name-note">A unique name for this token. May be visible to resource owners or users with possession of the token.</p>
+<label for="expiration">Expiration</label><select id="expiration" name="user_programmatic_access[default_expires_at]"><option>30 days</option></select>
+<label for="token_description">Description</label><textarea id="token_description" name="user_programmatic_access[description]"></textarea>
+<label for="resource_owner">Resource owner</label><select id="resource_owner" name="target_name"><option>me</option></select>
+<fieldset><legend>Repository access</legend>
+<label><input type="radio" name="install_target" value="none"> Public repositories</label>
+<label><input type="radio" name="install_target" value="all"> All repositories</label>
+<label><input type="radio" name="install_target" value="selected"> Only select repositories</label></fieldset>
+<h2>Permissions</h2>
+<label for="perm_contents">Contents</label><select id="perm_contents" name="integration[default_permissions][contents]"><option>No access</option></select>
+</form></main></body></html>
