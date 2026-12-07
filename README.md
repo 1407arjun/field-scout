@@ -176,5 +176,5 @@ backend/app/        refresh (check/refresh/rebuild jobs, freshness), admin (+ te
 backend/cli.py      sites | check | refresh | rebuild | index | query | init-db | migrate-to-db
 extension/          MV3 extension (config.js, content.js, background.js, options), mock_server.py, test/
 eval/               fixtures/, field_context.py (Python port of content.js extraction rules), label/eval/report scripts
-Dockerfile, deploy/ Hugging Face Space image, Space README, push_space.sh
+Dockerfile, deploy/ Hugging Face Space image, Space README, push_space.sh, brand/make_icons.py (logo + icons)
 ```

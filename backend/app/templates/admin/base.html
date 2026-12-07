@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}FieldScout admin{% endblock %}</title>
+<link rel="icon" type="image/png" href="/admin/static/favicon.png">
 <link rel="stylesheet" href="/admin/static/admin.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/admin/">FieldScout <span>admin</span></a>
+  <a class="brand" href="/admin/"><img src="/admin/static/logo.svg" alt="">FieldScout <span>admin</span></a>
   {% if is_admin %}
   <nav>
     <a href="/admin/">Sites</a>

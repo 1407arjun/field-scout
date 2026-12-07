@@ -3,7 +3,7 @@
 body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); background:var(--bg); }
 a { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
 header.top { display:flex; align-items:center; justify-content:space-between; padding:10px 24px; background:#24292f; }
-header.top .brand { color:#fff; font-weight:700; font-size:16px; } header.top .brand span { color:#9198a1; font-weight:400; }
+header.top .brand { color:#fff; font-weight:700; font-size:16px; display:inline-flex; align-items:center; gap:8px; } header.top .brand img { width:24px; height:24px; } header.top .brand span { color:#9198a1; font-weight:400; }
 header.top nav { display:flex; gap:18px; align-items:center; } header.top nav a, header.top .link { color:#d1d9e0; }
 main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; }
 h1 { font-size:22px; margin:8px 0 16px; } h2 { font-size:16px; margin:0 0 10px; } h4 { margin:10px 0 4px; }
