@@ -39,11 +39,18 @@ def start_job(site: str, kind: str, triggered_by: str = "admin", background: boo
     if store.get_site(site) is None:
         raise ValueError(f"unknown site {site!r}")
     busy = store.running_job(site)
+    if busy and time.time() - float(busy.get("created_at") or 0) > config.JOB_STALE_MINUTES * 60:
+        # A runner that died (server restart, cancelled workflow) never finishes its job; don't block forever.
+        store.update_job(busy["id"], status="failed", finished_at=time.time(),
+                         error=f"no result after {config.JOB_STALE_MINUTES:g} minutes; marked as failed")
+        busy = None
     if busy:
         raise ValueError(f"site {site!r} already has a {busy['kind']} job running (#{busy['id']})")
     job_id = store.create_job(site, kind, triggered_by)
     args = (site, kind, job_id, client, delay)
-    if background:
+    if background and config.JOB_RUNNER == "github":
+        _dispatch_github(store, job_id, client)
+    elif background:
         t = threading.Thread(target=_run_job, args=args, daemon=True, name=f"job-{job_id}")
         _threads[job_id] = t
         t.start()
@@ -52,10 +59,51 @@ def start_job(site: str, kind: str, triggered_by: str = "admin", background: boo
     return job_id
 
 
+def _dispatch_github(store, job_id: int, client=None) -> None:
+    """Start .github/workflows/refresh.yml for this job. The workflow runs `cli.py run-job <id>`."""
+    import httpx
+    log = JobLogger(store, job_id)
+    if not (config.GITHUB_REPO and config.GH_DISPATCH_TOKEN):
+        store.update_job(job_id, status="failed", finished_at=time.time(),
+                         error="JOB_RUNNER=github needs GITHUB_REPO and GH_DISPATCH_TOKEN")
+        return
+    url = (f"https://api.github.com/repos/{config.GITHUB_REPO}/actions/workflows/"
+           f"{config.GITHUB_WORKFLOW}/dispatches")
+    try:
+        r = (client or httpx).post(url, json={"ref": config.GITHUB_REF, "inputs": {"job_id": str(job_id)}},
+                                   headers={"Authorization": f"Bearer {config.GH_DISPATCH_TOKEN}",
+                                            "Accept": "application/vnd.github+json",
+                                            "X-GitHub-Api-Version": "2022-11-28"}, timeout=20)
+        if r.status_code != 204:
+            raise RuntimeError(f"GitHub returned {r.status_code}: {r.text[:200]}")
+    except Exception as e:  # noqa: BLE001 - shown on the admin page
+        store.update_job(job_id, status="failed", finished_at=time.time(),
+                         error=f"could not start the GitHub Actions workflow: {e}")
+        return
+    log(f"queued on GitHub Actions ({config.GITHUB_REPO}, workflow {config.GITHUB_WORKFLOW}); "
+        "it usually starts within a minute")
+
+
+def run_queued_job(job_id: int, client=None, delay: float = 0.5) -> dict:
+    """Run a job created elsewhere (by the Vercel admin page). Used by `cli.py run-job`."""
+    store = get_store()
+    job = store.get_job(job_id)
+    if job is None:
+        raise ValueError(f"no job #{job_id}")
+    if job["status"] != "queued":
+        raise ValueError(f"job #{job_id} is {job['status']}, not queued")
+    _run_job(job["site_key"], job["kind"], job_id, client=client, delay=delay)
+    return store.get_job(job_id)
+
+
 def _run_job(site: str, kind: str, job_id: int, client=None, delay: float = 0.5):
+    import os
     store = get_store()
     log = JobLogger(store, job_id)
     store.update_job(job_id, status="running", started_at=time.time())
+    if os.getenv("GITHUB_RUN_ID"):
+        log(f"running on GitHub Actions: {os.getenv('GITHUB_SERVER_URL', 'https://github.com')}/"
+            f"{os.getenv('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ['GITHUB_RUN_ID']}")
     try:
         if kind == "check":
             counts = check_for_changes(site, log, client=client)

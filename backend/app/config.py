@@ -23,12 +23,26 @@ LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "60"))
 EVAL_MODEL = os.getenv("EVAL_MODEL", "gpt-oss:120b")
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+# "onnx" (default): the same MiniLM model via ONNX Runtime, no torch (see app/encoder.py).
+# "sentence-transformers": the original torch pipeline.
+EMBED_BACKEND = os.getenv("EMBED_BACKEND", "onnx")
 
 # Shared deployment (see README "Cloud deployment"). Unset DATABASE_URL = local file store under DATA_DIR.
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 SESSION_SECRET = os.getenv("SESSION_SECRET", "")
-SECURE_COOKIES = os.getenv("SECURE_COOKIES", "0") == "1"  # the Dockerfile sets 1 (Space is HTTPS)
+SECURE_COOKIES = os.getenv("SECURE_COOKIES", "1" if os.getenv("VERCEL") else "0") == "1"  # the Dockerfile sets 1 (Space is HTTPS)
+
+# Where admin refresh jobs run. "thread": a background thread in this server (local, Docker).
+# "github": a GitHub Actions workflow (.github/workflows/refresh.yml) - used on Vercel, where a function
+# can't keep working after it responds and is capped at 300 s.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+JOB_RUNNER = os.getenv("JOB_RUNNER", "github" if ON_VERCEL else "thread")
+GITHUB_REPO = os.getenv("GITHUB_REPO", "")                   # "owner/name"
+GH_DISPATCH_TOKEN = os.getenv("GH_DISPATCH_TOKEN", "")       # fine-grained token: Actions read and write
+GITHUB_REF = os.getenv("GITHUB_REF_NAME_FOR_JOBS", "main")   # branch the workflow runs from
+GITHUB_WORKFLOW = os.getenv("GITHUB_WORKFLOW_FILE", "refresh.yml")
+JOB_STALE_MINUTES = float(os.getenv("JOB_STALE_MINUTES", "120"))  # queued/running longer than this = dead
 
 # Per-IP rate limits for the public /help endpoint: (requests, window seconds).
 RATE_LIMIT_LLM = (int(os.getenv("RATE_LIMIT_LLM_N", "20")), float(os.getenv("RATE_LIMIT_LLM_WINDOW", "600")))

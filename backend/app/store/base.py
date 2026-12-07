@@ -107,6 +107,13 @@ class Store(abc.ABC):
     @abc.abstractmethod
     def cache_clear(self, site: Optional[str] = None) -> None: ...
 
+    # ---------------------------------------------------------------- shared rate limits
+    shared_rate_limits = False   # True when counters are visible to every server instance
+
+    def rate_hit(self, bucket: str, client: str, window_start: int) -> int:
+        """Count one request in (bucket, client, window); return the window's total. Shared stores only."""
+        raise NotImplementedError
+
 
 def normalize_site(cfg: dict) -> dict:
     out = dict(SITE_DEFAULTS)

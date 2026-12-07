@@ -26,14 +26,15 @@ python3 -m venv .venv
 ```
 
 ```bash
-.venv/bin/pip install -r backend/requirements.txt sentence-transformers
+.venv/bin/pip install -r backend/requirements.txt
 ```
 
 ```bash
 cp .env.example .env   # then set ILLINOIS_CHAT_API_KEY (and ILLINOIS_CHAT_COURSE)
 ```
 
-`sentence-transformers` is optional. Without it, retrieval falls back to BM25 only.
+Semantic search downloads the MiniLM ONNX model (90 MB, pinned and checksum-verified) to `~/.cache/fieldscout-models` on
+first use. Without `onnxruntime`, retrieval falls back to BM25 only.
 
 ## Build the indexes
 
@@ -82,44 +83,68 @@ Set `ADMIN_PASSWORD` (and `SESSION_SECRET` so logins survive restarts), start th
 Refreshes run only when an admin clicks a button; nothing runs on a schedule. The same jobs are available from the CLI:
 `cli.py check|refresh|rebuild <site>`.
 
-## Shared cloud deployment (Hugging Face Space + Supabase, free tiers)
+## Shared cloud deployment (Vercel + Supabase + GitHub Actions, free tiers)
 
 Every extension user talks to one backend, so each site is crawled and indexed once and LLM answers are cached for everyone.
 
 ```
-extension (many users) ── HTTPS ──▶ HF Docker Space: FastAPI (stateless; /help rate-limited, /admin password)
-                                       ▼
-                                    Supabase Postgres: sites, pages, chunks + embeddings, refresh_jobs, help_cache
+extension (many users) ── HTTPS ──▶ Vercel: FastAPI as one Python function (/help rate-limited, /admin password)
+                                       │  admin Check / Refresh / Rebuild ──▶ GitHub Actions: cli.py run-job <id>
+                                       ▼                                          │
+                                    Supabase Postgres: sites, pages, chunks + embeddings, refresh_jobs,
+                                                       help_cache, rate_limits  ◀─┘
 ```
 
-1. **Supabase:** create a project. Under *Connect*, copy the **Session pooler** URI (IPv4-compatible) with your DB password filled in.
+Why it's split this way: a Vercel function stops when it responds and runs at most 300 s on the free plan, but a
+refresh crawls for minutes. So the admin page records the job in Postgres and starts the `Refresh job` workflow,
+which runs the existing refresh code with no time limit and writes progress back to the database; the admin page
+shows it as usual. Semantic search uses the same MiniLM model through ONNX Runtime instead of torch, which keeps
+the function under Vercel's 500 MB bundle limit; its vectors match the stored ones exactly.
+
+1. **Supabase:** create a project. Under *Connect*, copy the **Transaction pooler** URI (port 6543, IPv4-compatible)
+   with your database password filled in. This is `DATABASE_URL` everywhere below.
 2. **Create the tables and copy the existing indexes** from your laptop. This doesn't re-crawl, so chunk ids and eval labels stay valid:
    ```bash
-   cd backend && export DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres'
+   cd backend && export DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres'
    ```
    ```bash
    ../.venv/bin/python cli.py init-db && ../.venv/bin/python cli.py migrate-to-db
    ```
-3. **Hugging Face:** create a new Space with SDK **Docker** (blank template). Under *Settings → Variables and secrets*, add these
-   secrets: `DATABASE_URL`, `ILLINOIS_CHAT_API_KEY`, `ILLINOIS_CHAT_COURSE`, `ADMIN_PASSWORD`, and `SESSION_SECRET`
-   (any long random string, e.g. `python -c "import secrets;print(secrets.token_urlsafe(32))"`).
-4. **Push the code** into the Space. It rebuilds automatically in about 5–10 minutes:
-   ```bash
-   git clone https://huggingface.co/spaces/<user>/<space> ../fieldscout-space
-   ```
-   ```bash
-   deploy/push_space.sh ../fieldscout-space
-   ```
-5. Check `https://<user>-<space>.hf.space/health`, then `/admin` and `/demo/`.
-6. **Extension:** set the Space URL in `extension/config.js` (`FIELDSCOUT_DEFAULT_BACKEND`), reload the extension, and share the
-   `extension/` folder (or a zip of it). Users can still switch backends on the options page.
+   Re-run `init-db` after pulling schema changes; it's safe to repeat.
+3. **GitHub** (this repository):
+   - *Settings → Secrets and variables → Actions*: add the secret `DATABASE_URL`.
+   - Create a fine-grained personal access token limited to this repository with **Actions: Read and write**.
+     It's `GH_DISPATCH_TOKEN` below; it only lets the admin page start workflows.
+   - The `Keep Supabase active` workflow (`.github/workflows/keepalive.yml`) then runs a one-line query twice a week, so
+     the free database doesn't pause when nobody uses the extension. Run it once by hand from the *Actions* tab to check it.
+4. **Vercel:** *Add New → Project*, import this repository, keep the defaults (it reads `vercel.json` and `requirements.txt`).
+   Under *Settings → Environment Variables* add:
+   `DATABASE_URL`, `ILLINOIS_CHAT_API_KEY`, `ILLINOIS_CHAT_COURSE`, `ADMIN_PASSWORD`, `SESSION_SECRET`
+   (a long random string: `python -c "import secrets;print(secrets.token_urlsafe(32))"`), `GITHUB_REPO` (`owner/name`),
+   and `GH_DISPATCH_TOKEN`. Redeploy after adding them.
+5. Check `https://<project>.vercel.app/health`, then `/admin` (run **Check for changes** on one site to test the
+   GitHub Actions path) and `/demo/`.
+6. **Extension:** set the Vercel URL in `extension/config.js` (`FIELDSCOUT_DEFAULT_BACKEND`), reload the extension, and share
+   the `extension/` folder (or a zip of it). Users can still switch backends on the options page.
 
-Settings (env vars): `RATE_LIMIT_LLM` (default 20 LLM answers per 10 min per IP), `RATE_LIMIT_FAST` (120 per minute),
-`MAX_CONCURRENT_LLM` (4), `PROXY_HOPS` (1), `SECURE_COOKIES` (the Dockerfile sets 1). Cached answers don't count toward the limit.
+Settings (env vars): `RATE_LIMIT_LLM_N` / `RATE_LIMIT_LLM_WINDOW` (default 20 LLM answers per 600 s per IP),
+`RATE_LIMIT_FAST_N` / `RATE_LIMIT_FAST_WINDOW` (120 per 60 s), `MAX_CONCURRENT_LLM` (4 per instance), `PROXY_HOPS` (1),
+`JOB_RUNNER` (`github` on Vercel, `thread` elsewhere), `JOB_STALE_MINUTES` (120; a job with no result after this is marked
+failed), `EMBED_BACKEND` (`onnx`, or `sentence-transformers` for the torch pipeline). Cached answers don't count toward
+the rate limit; counts are shared by all instances through the `rate_limits` table and store a salted hash, not the IP.
 
-**Free-tier caveats:** the Space sleeps after about 48 h without traffic. The next request takes about a minute while it
-wakes, and the popup shows "server is waking up" and retries on its own. Supabase pauses a project after about a week
-without activity; restore it from the Supabase dashboard. The current four sites take about 21 MB of the 500 MB database limit.
+**Free-tier notes:**
+- Vercel Hobby: up to 300 s per request, 2 GB memory, 4 active CPU-hours and 1M requests a month. Time spent waiting for
+  the LLM barely counts toward CPU. A new instance takes a few seconds to start (it downloads the 90 MB model to `/tmp`
+  and loads the site indexes); the popup's "waking up" retry covers that.
+- GitHub Actions: free for public repositories; private ones get 2,000 minutes a month. A full rebuild of one site takes
+  a few minutes. GitHub turns off scheduled workflows in a repository with no commits for 60 days; re-enable the keep-alive
+  from the *Actions* tab if that happens.
+- Supabase: 500 MB database (the four sites use about 21 MB). The keep-alive workflow stops the weekly pause; a paused
+  project can be restored from the Supabase dashboard.
+
+**Other hosts:** the `Dockerfile` runs the same app in any container host (refresh jobs then run in-process). Hugging Face
+Docker Spaces now need a paid plan; `deploy/push_space.sh` pushes there if you have one.
 
 ## How grounding is enforced
 1. **Retrieval gate:** if the top BM25 score or label-term coverage is weak, *and* the dense similarity is low, the API returns `found=false` and the LLM is never called.
@@ -172,9 +197,11 @@ Refresh tests use a fake doc site (`httpx.MockTransport`). To run the store test
 ```
 backend/app/        config, sites.yaml (seed), crawl, extract, chunk, text, index, retrieve, llm, explain, api
 backend/app/store/  Store interface: FileStore (data/) and PgStore (Postgres/Supabase), schema.sql
-backend/app/        refresh (check/refresh/rebuild jobs, freshness), admin (+ templates/admin, static), ratelimit
-backend/cli.py      sites | check | refresh | rebuild | index | query | init-db | migrate-to-db
+backend/app/        refresh (check/refresh/rebuild jobs, freshness), admin (+ templates/admin, static), ratelimit, encoder (ONNX MiniLM)
+backend/cli.py      sites | check | refresh | rebuild | index | query | run-job | ping-db | init-db | migrate-to-db
 extension/          MV3 extension (config.js, content.js, background.js, options), mock_server.py, test/
 eval/               fixtures/, field_context.py (Python port of content.js extraction rules), label/eval/report scripts
-Dockerfile, deploy/ Hugging Face Space image, Space README, push_space.sh, brand/make_icons.py (logo + icons)
+api/, vercel.json   Vercel entry point and function config (requirements.txt = runtime deps)
+.github/workflows/  refresh.yml (admin refresh jobs), keepalive.yml (Supabase keep-alive)
+Dockerfile, deploy/ container image for other hosts, HF Space push script, brand/make_icons.py (logo + icons)
 ```

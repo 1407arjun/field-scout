@@ -87,10 +87,15 @@ _CACHE_MAX = 512
 
 
 def _startup():
+    if config.ON_VERCEL and not config.DATABASE_URL:
+        raise RuntimeError("DATABASE_URL must be set on Vercel (the file store needs a writable disk)")
     store = get_store()
-    n = store.fail_unfinished_jobs("server restarted while the job was running")
-    if n:
-        print(f"marked {n} interrupted refresh job(s) as failed")
+    if config.JOB_RUNNER == "thread":  # jobs run inside this process, so any left unfinished died with it
+        n = store.fail_unfinished_jobs("server restarted while the job was running")
+        if n:
+            print(f"marked {n} interrupted refresh job(s) as failed")
+    if config.ON_VERCEL:  # serverless: load indexes and the model lazily, on the first request that needs them
+        return
     # Load indexes and the embedding model up front so the first request is fast.
     for key, cfg in config.load_sites(fresh=True).items():
         if cfg.get("enabled", True):

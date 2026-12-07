@@ -6,7 +6,7 @@ from the backend's `/help` endpoint. That text is grounded in the site's officia
 | File | Role |
 |---|---|
 | `config.js` | Default backend URL (`FIELDSCOUT_DEFAULT_BACKEND`). Set it to your Hugging Face Space URL before sharing the extension. |
-| `manifest.json` | MV3 manifest: content script on `<all_urls>`, `storage`, host access to `localhost:8000`, `127.0.0.1:8000`, and `*.hf.space` |
+| `manifest.json` | MV3 manifest: content script on `<all_urls>`, `storage`, host access to `localhost:8000`, `127.0.0.1:8000`, `*.vercel.app` and `*.hf.space` |
 | `content.js` | Field detection (focusin delegation, so fields added later work too), context extraction, badge and popup in a Shadow DOM, per-field cache. Styles are inlined in the shadow root. |
 | `background.js` | Service worker that sends `POST /help` and `GET /health` (so HTTPS pages can reach the HTTP localhost backend) |
 | `options.html` / `options.js` | Backend URL, global on/off, list of disabled hostnames, "Test connection" button |
@@ -49,5 +49,5 @@ With the real backend, run it on port 8000 instead and try github.com/new, GitLa
 * Loading: the popup shows only a spinner until the LLM answer (`use_llm: true`) arrives. That can take 15–30 s on a cache miss. A hidden fast lookup (`use_llm: false`, about 0.3 s) runs at the same time. If it finds nothing, "No documentation found" shows right away. If it finds something, the spinner text changes to "Writing a summary…". Its excerpts are shown only if the LLM call fails.
 * Field skip rules match `eval/field_context.py`: honeypots (`aria-hidden`, or `tabindex=-1` on text fields), `type=search`, and anything inside `header`, `nav`, `footer`, or `[role=search]`. A radio group uses its fieldset legend as its label.
 * With the real backend running, <http://localhost:8000/demo/> serves the eval form fixtures with this content script injected.
-* Shared backend states: if the Space is asleep (non-JSON reply or 502/503/504), the popup shows "The FieldScout server is waking up
+* Shared backend states: if the server is starting up or briefly unavailable (non-JSON reply or 502/503/504), the popup shows "The FieldScout server is waking up
   (about a minute)…" and retries every 8 s, up to 15 times. A 429 (rate limit) shows a *Busy* message with a Retry button.

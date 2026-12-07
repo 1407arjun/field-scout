@@ -11,7 +11,7 @@ rsync -a --delete --exclude '__pycache__' --exclude '*.pyc' "$SRC/backend/" "$DE
 rsync -a --delete --exclude '__pycache__' "$SRC/extension/" "$DEST/extension/"
 mkdir -p "$DEST/eval"
 rsync -a --delete "$SRC/eval/fixtures/" "$DEST/eval/fixtures/"
-cp "$SRC/Dockerfile" "$SRC/.dockerignore" "$DEST/"
+cp "$SRC/Dockerfile" "$SRC/.dockerignore" "$SRC/requirements.txt" "$DEST/"
 cp "$SRC/deploy/hf-space/README.md" "$DEST/README.md"
 
 cd "$DEST"

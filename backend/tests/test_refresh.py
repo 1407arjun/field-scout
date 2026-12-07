@@ -172,3 +172,65 @@ def test_seeded_sites_are_not_flagged_config_changed(tmp_path):
     assert not refresh.freshness(st.get_site("ex"), now=2000.0)["config_changed"]
     st.save_site("ex", {"max_pages": 10})
     assert refresh.freshness(st.get_site("ex"))["config_changed"]
+
+
+# ---------------------------------------------------------------- GitHub Actions job runner (Vercel)
+import json as _json
+
+import httpx
+
+
+@pytest.fixture
+def github_runner(monkeypatch):
+    monkeypatch.setattr(config, "JOB_RUNNER", "github")
+    monkeypatch.setattr(config, "GITHUB_REPO", "owner/field-scout")
+    monkeypatch.setattr(config, "GH_DISPATCH_TOKEN", "test-token")
+    sent = []
+
+    def client(status=204):
+        def handler(req):
+            sent.append(req)
+            return httpx.Response(status, text="" if status == 204 else "Not Found")
+        return httpx.Client(transport=httpx.MockTransport(handler))
+    return sent, client
+
+
+def test_github_runner_dispatches_workflow_and_leaves_job_queued(site, fake_embed, github_runner):
+    sent, client = github_runner
+    jid = refresh.start_job("ex", "refresh", client=client())
+    j = site.get_job(jid)
+    assert j["status"] == "queued" and "GitHub Actions" in j["log"]
+    req = sent[0]
+    assert req.url.path == "/repos/owner/field-scout/actions/workflows/refresh.yml/dispatches"
+    assert req.headers["authorization"] == "Bearer test-token"
+    assert _json.loads(req.content) == {"ref": "main", "inputs": {"job_id": str(jid)}}
+
+
+def test_github_dispatch_failure_marks_job_failed(site, fake_embed, github_runner):
+    _, client = github_runner
+    jid = refresh.start_job("ex", "check", client=client(404))
+    j = site.get_job(jid)
+    assert j["status"] == "failed" and "GitHub returned 404" in j["error"]
+
+
+def test_github_runner_without_token_fails_clearly(site, fake_embed, github_runner, monkeypatch):
+    monkeypatch.setattr(config, "GH_DISPATCH_TOKEN", "")
+    jid = refresh.start_job("ex", "check")
+    assert "GH_DISPATCH_TOKEN" in site.get_job(jid)["error"]
+
+
+def test_run_queued_job_executes_once(site, fake_embed):
+    jid = site.create_job("ex", "rebuild", "admin")
+    j = refresh.run_queued_job(jid, client=make_site().client(), delay=0)
+    assert j["status"] == "succeeded" and j["pages_new"] == 3
+    with pytest.raises(ValueError, match="not queued"):
+        refresh.run_queued_job(jid, client=make_site().client(), delay=0)
+
+
+def test_stale_job_does_not_block_the_site(site, fake_embed, monkeypatch):
+    old = site.create_job("ex", "refresh")
+    site.update_job(old, status="running")
+    monkeypatch.setattr(config, "JOB_STALE_MINUTES", 0)
+    jid = refresh.start_job("ex", "check", background=False, client=make_site().client())
+    assert site.get_job(old)["status"] == "failed" and "marked as failed" in site.get_job(old)["error"]
+    assert site.get_job(jid)["status"] == "succeeded"

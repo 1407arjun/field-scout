@@ -8,6 +8,8 @@ Uses the same store as the server: Postgres when DATABASE_URL is set, else local
   python cli.py check   <site>            report changed/new/removed pages without re-indexing
   python cli.py index   <site>            re-index from a legacy local crawl (data/<site>/pages/*.html)
   python cli.py query   <site> "<label>" [--section ..] [--page-title ..] [--method ..] [--explain]
+  python cli.py run-job <id>              run a job queued by the admin page (used by GitHub Actions)
+  python cli.py ping-db                   tiny query so a free Supabase project counts as active
   python cli.py init-db                   create tables in DATABASE_URL (safe to re-run)
   python cli.py migrate-to-db [--from data/] [--sites a,b]
                                           copy local sites/chunks/embeddings into DATABASE_URL (no re-crawl)
@@ -71,6 +73,8 @@ def main():
     q.add_argument("--method", default="hybrid"); q.add_argument("-k", type=int, default=5)
     q.add_argument("--explain", action="store_true")
     sub.add_parser("sites")
+    rj = sub.add_parser("run-job"); rj.add_argument("job_id", type=int); rj.add_argument("--delay", type=float, default=0.5)
+    sub.add_parser("ping-db")
     sub.add_parser("init-db")
     m = sub.add_parser("migrate-to-db"); m.add_argument("--from", dest="src", default=str(config.DATA_DIR))
     m.add_argument("--sites", default="")
@@ -82,6 +86,14 @@ def main():
         j = get_store().get_job(job)
         print(j["log"])
         print(f"job #{job}: {j['status']}" + (f" ({j['error']})" if j.get("error") else ""))
+    elif a.cmd == "run-job":
+        j = refresh.run_queued_job(a.job_id, delay=a.delay)
+        print(j["log"])
+        print(f"job #{a.job_id}: {j['status']}" + (f" ({j['error']})" if j.get("error") else ""))
+        if j["status"] != "succeeded":
+            sys.exit(1)
+    elif a.cmd == "ping-db":
+        print(f"{len(get_store().list_sites())} sites")
     elif a.cmd == "index":
         index.build(a.site, embed=not a.no_embed)
     elif a.cmd == "sites":

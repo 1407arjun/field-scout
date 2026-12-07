@@ -1,0 +1,43 @@
+# Runs one admin refresh job (check / refresh / rebuild) queued by the FieldScout admin page.
+# The Vercel deployment can't run multi-minute background work, so the admin page creates the job row in
+# Postgres and dispatches this workflow with its id. Progress and results are written back to the
+# database, where the admin page shows them as usual.
+#
+# Needs repository secret DATABASE_URL (the Supabase pooler URI).
+name: Refresh job
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "refresh_jobs.id created by the admin page"
+        required: true
+
+concurrency:
+  group: fieldscout-job-${{ inputs.job_id }}
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fieldscout-models
+          key: minilm-onnx-1110a243
+      - run: pip install -r requirements.txt
+      - name: Run job ${{ inputs.job_id }}
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python cli.py run-job "${{ inputs.job_id }}"

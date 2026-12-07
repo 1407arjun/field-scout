@@ -69,9 +69,20 @@ CREATE TABLE IF NOT EXISTS help_cache (
 );
 CREATE INDEX IF NOT EXISTS help_cache_site ON help_cache (site_key);
 
+-- Shared per-client request counters (fixed windows), so every serverless instance enforces one limit.
+-- `client` is a salted hash of the IP address, not the address itself.
+CREATE TABLE IF NOT EXISTS rate_limits (
+    bucket       text NOT NULL,
+    client       text NOT NULL,
+    window_start bigint NOT NULL,
+    hits         integer NOT NULL,
+    PRIMARY KEY (bucket, client, window_start)
+);
+
 -- The API connects with the database owner role; keep these tables away from Supabase's public REST API.
 ALTER TABLE sites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chunks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE refresh_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE help_cache ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rate_limits ENABLE ROW LEVEL SECURITY;

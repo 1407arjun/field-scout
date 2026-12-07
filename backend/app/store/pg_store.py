@@ -185,6 +185,17 @@ class PgStore(Store):
                    "ON CONFLICT (key) DO UPDATE SET resp = EXCLUDED.resp, created_at = EXCLUDED.created_at",
                    (key, site, Jsonb(resp), now()))
 
+    shared_rate_limits = True
+
+    def rate_hit(self, bucket: str, client: str, window_start: int) -> int:
+        with self.pool.connection() as conn:
+            n = conn.execute("INSERT INTO rate_limits (bucket, client, window_start, hits) VALUES (%s, %s, %s, 1) "
+                             "ON CONFLICT (bucket, client, window_start) DO UPDATE SET hits = rate_limits.hits + 1 "
+                             "RETURNING hits", (bucket, client, window_start)).fetchone()[0]
+            if n == 1 and hash((client, window_start)) % 50 == 0:   # occasional cleanup of old windows
+                conn.execute("DELETE FROM rate_limits WHERE window_start < %s", (window_start - 86400,))
+            return n
+
     def cache_clear(self, site: Optional[str] = None) -> None:
         if site is None:
             self._exec("DELETE FROM help_cache")

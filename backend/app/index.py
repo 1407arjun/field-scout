@@ -11,7 +11,7 @@ from typing import Dict, Tuple
 import numpy as np
 from rank_bm25 import BM25Okapi
 
-from . import config
+from . import config, encoder
 from .chunk import chunk_sections
 from .extract import extract_sections
 from .text import tokenize
@@ -67,32 +67,36 @@ def bump_version(site: str) -> None:
 
 
 def dense_available() -> bool:
-    try:
-        import sentence_transformers  # noqa: F401
-        return True
-    except ImportError:
-        return False
+    if config.EMBED_BACKEND == "sentence-transformers":
+        try:
+            import sentence_transformers  # noqa: F401
+            return True
+        except ImportError:
+            return False
+    return encoder.available()
 
 
-_ENCODER = None
-_ENCODER_LOCK = threading.Lock()
+_ST = None
+_ST_LOCK = threading.Lock()
 
 
-def _encoder():
-    # Loaded once under a lock: concurrent first loads (eval worker threads, API threads)
-    # race inside torch and fail with "Cannot copy out of meta tensor".
-    global _ENCODER
-    if _ENCODER is None:
-        with _ENCODER_LOCK:
-            if _ENCODER is None:
+def _st_encoder():
+    # Loaded once under a lock: concurrent first loads race inside torch ("Cannot copy out of meta tensor").
+    global _ST
+    if _ST is None:
+        with _ST_LOCK:
+            if _ST is None:
                 from sentence_transformers import SentenceTransformer
-                _ENCODER = SentenceTransformer(config.EMBED_MODEL)
-    return _ENCODER
+                _ST = SentenceTransformer(config.EMBED_MODEL)
+    return _ST
 
 
 def embed_texts(texts):
-    v = _encoder().encode(list(texts), batch_size=64, show_progress_bar=False, normalize_embeddings=True)
-    return np.asarray(v, dtype=np.float32)
+    texts = list(texts)
+    if config.EMBED_BACKEND == "sentence-transformers":
+        v = _st_encoder().encode(texts, batch_size=64, show_progress_bar=False, normalize_embeddings=True)
+        return np.asarray(v, dtype=np.float32)
+    return encoder.get().encode(texts)
 
 
 class SiteIndex:

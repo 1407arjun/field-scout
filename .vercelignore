@@ -1,0 +1,14 @@
+.env
+.env.*
+.venv/
+data/
+**/__pycache__/
+.pytest_cache/
+.claude/
+.github/
+deploy/
+Dockerfile
+eval/results/
+eval/*.jsonl
+eval/*.py
+backend/tests/

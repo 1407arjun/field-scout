@@ -14,7 +14,7 @@ def _pg():
     s = PgStore(pg_dsn())
     s.init_schema()
     with s.pool.connection() as conn:
-        conn.execute("TRUNCATE sites, pages, chunks, refresh_jobs, help_cache RESTART IDENTITY CASCADE")
+        conn.execute("TRUNCATE sites, pages, chunks, refresh_jobs, help_cache, rate_limits RESTART IDENTITY CASCADE")
     return s
 
 
@@ -94,3 +94,12 @@ def test_jobs_and_cache(store):
 
     store.delete_site("t")
     assert store.get_site("t") is None and store.cache_get("k2") is None
+
+
+def test_shared_rate_limit_counter(store):
+    if not store.shared_rate_limits:
+        pytest.skip("this store keeps rate limits in memory")
+    assert [store.rate_hit("llm", "c1", 600) for _ in range(3)] == [1, 2, 3]
+    assert store.rate_hit("llm", "c2", 600) == 1        # per client
+    assert store.rate_hit("fast", "c1", 600) == 1       # per bucket
+    assert store.rate_hit("llm", "c1", 1200) == 1       # new window starts from zero

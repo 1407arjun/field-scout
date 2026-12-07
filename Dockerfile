@@ -1,20 +1,19 @@
-# FieldScout backend: Hugging Face Docker Space (or any container host).
+# FieldScout backend for any container host (Hugging Face Docker Space, Render, Cloud Run, ...).
+# The main deployment target is Vercel (vercel.json); this image is the alternative.
 # All state lives in Postgres (DATABASE_URL); the container itself is stateless.
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    HF_HOME=/opt/hf-cache TOKENIZERS_PARALLELISM=false
+    EMBED_CACHE_DIR=/opt/models TOKENIZERS_PARALLELISM=false
 
 WORKDIR /app
-COPY backend/requirements.txt backend/requirements.txt
-# CPU-only torch keeps the image small; then the API deps and the embedding model library.
-RUN pip install --index-url https://download.pytorch.org/whl/cpu torch \
- && pip install -r backend/requirements.txt "sentence-transformers>=2.7"
-# Bake the embedding model into the image so cold starts don't download it.
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')" \
- && chmod -R a+rX /opt/hf-cache
+COPY requirements.txt requirements.txt
+RUN pip install -r requirements.txt
 
 COPY backend/ backend/
+# Bake the (pinned, checksum-verified) ONNX embedding model into the image so cold starts don't download it.
+RUN cd backend && python -c "from app import encoder; encoder.model_file('onnx/model.onnx'); encoder.model_file('tokenizer.json')" \
+ && chmod -R a+rX /opt/models
 COPY extension/ extension/
 COPY eval/fixtures/ eval/fixtures/
 
