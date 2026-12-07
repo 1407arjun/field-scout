@@ -136,12 +136,24 @@ Notes on Illinois Chat:
 | Step | Command |
 |---|---|
 | Extract field contexts from fixtures | `.venv/bin/python eval/extract_fields.py` → `eval/fields.jsonl` (87 fields) |
-| Relevance labels (automatic, LLM) | `.venv/bin/python eval/label_tool.py label` (LLM judges the pooled top candidates of BM25/dense/hybrid × with/without context) |
+| Relevance labels (automatic, LLM) | `.venv/bin/python eval/label_tool.py label` (the eval model judges the pooled top candidates of BM25/dense/hybrid × with/without context; `--relabel` redoes all) |
 | Retrieval quality + coverage | `.venv/bin/python eval/run_retrieval_eval.py --tune` → P@k, R@k, MRR, gate coverage/false-found rate |
-| Explanation accuracy | `.venv/bin/python eval/run_judge_eval.py` → LLM-as-judge faithfulness, claim support, relevance |
+| Explanation accuracy | `.venv/bin/python eval/run_judge_eval.py --second-judge llama4:16x17b` → LLM-as-judge faithfulness, claim support, relevance, and agreement between the two judges |
 | Report | `.venv/bin/python eval/report.py` → `eval/results/REPORT.md` |
 
 Every step is automatic; no manual labeling or review is needed.
+
+**Separate models for answering and evaluating.** The popup's answers are written by `ILLINOIS_CHAT_MODEL`
+(default `qwen3:32b`). Relevance labels and the judge use `EVAL_MODEL` (default `gpt-oss:120b`), a different model
+family, so the system isn't grading its own output. `--second-judge` grades the same answers with a third model and
+reports how often the judges agree (agreement rate and Cohen's kappa); this replaces a manual spot-check.
+Override per run with `label_tool.py label --model M` or `run_judge_eval.py --judge-model M`. Only models enabled for the
+course on the uiuc.chat dashboard work. Currently enabled: qwen3:32b, gpt-oss:120b, gpt-oss:20b, gemma3:27b,
+and llama4:16x17b.
+
+The uiuc.chat course (`ILLINOIS_CHAT_COURSE=field-scout`) has a project-wide system prompt meant for the popup. Every
+call sends its own system message, so the labeler and the judge aren't held to that prompt. Without one, gpt-oss refuses
+non-popup tasks.
 
 **Fixtures:**
 - `pypi/register.html` and `gitlab/sign_up.html` are real snapshots.

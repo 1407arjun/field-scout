@@ -18,6 +18,9 @@ ILLINOIS_CHAT_API_KEY = os.getenv("ILLINOIS_CHAT_API_KEY", "")
 ILLINOIS_CHAT_COURSE = os.getenv("ILLINOIS_CHAT_COURSE", "")
 ILLINOIS_CHAT_MODEL = os.getenv("ILLINOIS_CHAT_MODEL", "qwen3:32b")
 LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "60"))
+# Evaluation only: relevance labels and the LLM-as-judge use a different model family than the one that writes
+# the answers, so the system is not grading its own output. Must be enabled for the course on uiuc.chat.
+EVAL_MODEL = os.getenv("EVAL_MODEL", "gpt-oss:120b")
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 

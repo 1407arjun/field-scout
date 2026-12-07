@@ -12,8 +12,9 @@ def main():
     jud = json.loads((RESULTS / "judge.json").read_text()) if (RESULTS / "judge.json").exists() else None
     L = ["# Evaluation report", ""]
     if ret:
-        L += [f"Labeled fields: **{ret['n_fields']}**. Relevance labels are generated automatically by the LLM "
-              "(`eval/label_tool.py label`); no manual annotation is involved.", ""]
+        labelers = sorted({str(l.get("annotator")) for l in load_labels().values()})
+        L += [f"Labeled fields: **{ret['n_fields']}**. Relevance labels are generated automatically by "
+              f"{', '.join(f'`{m}`' for m in labelers)} (`eval/label_tool.py label`); no manual annotation is involved.", ""]
         L += ["## Retrieval quality (fields with documentation)", "",
               "| Method | P@1 | P@3 | P@5 | R@3 | R@5 | MRR | n |", "|---|---|---|---|---|---|---|---|"]
         for v in sorted(ret["retrieval"]):
@@ -38,12 +39,20 @@ def main():
                   f"min_cosine={t['min_cosine']} (TPR {t['tpr']:.1%}, TNR {t['tnr']:.1%}, balanced acc. {t['balanced_accuracy']:.1%})"]
     if jud:
         L += ["", "## Explanation accuracy (LLM-as-a-judge)", "",
+              f"- Answers written by `{jud.get('answer_model', '?')}`, judged by `{jud.get('judge_model', '?')}`"
+              + (" (same model: self-evaluation)" if jud.get("answer_model") == jud.get("judge_model") else " (independent model)"),
               f"- Answers by mode: {jud['modes']}",
               f"- Judged LLM answers: {jud['n_judged']} (judge errors: {jud['judge_errors']})",
               f"- Mean faithfulness score (1–5): **{jud['mean_score']}**",
               f"- Fully supported by cited passages: **{jud['fully_supported_rate']:.1%}**" if jud["fully_supported_rate"] is not None else "",
               f"- Claim-level support rate: {jud['claim_support_rate']:.1%}" if jud["claim_support_rate"] is not None else "",
               f"- Judged relevant to the field: {jud['relevant_rate']:.1%}" if jud["relevant_rate"] is not None else ""]
+        s2 = jud.get("second_judge")
+        if s2 and s2.get("n"):
+            L += [f"- Second judge `{s2['model']}` on the same {s2['n']} answers: fully supported {s2['fully_supported_rate']:.1%}, "
+                  f"mean score {s2['mean_score']}",
+                  f"- Judge agreement on \"fully supported\": **{s2['agreement_fully_supported']:.1%}** "
+                  f"(Cohen's kappa {s2['kappa_fully_supported']}); scores within 1 point: {s2['score_within_1']:.1%}"]
         # End-to-end "no documentation" behaviour: retrieval gate + the LLM's own found=false.
         labels = load_labels()
         jrows = [r for r in read_jsonl(RESULTS / "judge.jsonl") if r["field_id"] in labels]
