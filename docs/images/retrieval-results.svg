@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-label="Mean reciprocal rank by search method: hybrid 0.780, BM25 0.763, RRF 0.660, MiniLM 0.519" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Mean reciprocal rank by search method: hybrid 0.780, BM25 0.763, RRF 0.660, MiniLM 0.519</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker></defs>
+<rect x="0.5" y="0.5" width="999" height="299" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="32" y="44" font-size="17" fill="#1f2328" font-weight="650" text-anchor="start"><tspan x="32" dy="0">Retrieval quality by search method</tspan></text>
+<text x="32" y="66" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="32" dy="0">Mean reciprocal rank on 73 fields with documentation (1.0 = the right section is always first)</tspan></text>
+<line x1="260.0" y1="86" x2="260.0" y2="258" stroke="#d1d9e0" stroke-width="1"/>
+<text x="260.0" y="276" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="260.0" dy="0">0.00</tspan></text>
+<line x1="420.0" y1="86" x2="420.0" y2="258" stroke="#d1d9e0" stroke-width="1"/>
+<text x="420.0" y="276" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="420.0" dy="0">0.25</tspan></text>
+<line x1="580.0" y1="86" x2="580.0" y2="258" stroke="#d1d9e0" stroke-width="1"/>
+<text x="580.0" y="276" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="580.0" dy="0">0.50</tspan></text>
+<line x1="740.0" y1="86" x2="740.0" y2="258" stroke="#d1d9e0" stroke-width="1"/>
+<text x="740.0" y="276" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="740.0" dy="0">0.75</tspan></text>
+<line x1="900.0" y1="86" x2="900.0" y2="258" stroke="#d1d9e0" stroke-width="1"/>
+<text x="900.0" y="276" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="900.0" dy="0">1.00</tspan></text>
+<path d="M260,96 h495.20000000000005 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-495.20000000000005 z" fill="#185fa5"/>
+<text x="246" y="111.5" font-size="13.5" fill="#1f2328" font-weight="600" text-anchor="end"><tspan x="246" dy="0">Keywords + meaning (hybrid)</tspan></text>
+<text x="767.2" y="111.5" font-size="13" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="767.2" dy="0">0.780</tspan></text>
+<path d="M260,140 h484.32 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-484.32 z" fill="#9cc3e8"/>
+<text x="246" y="155.5" font-size="13.5" fill="#1f2328" font-weight="400" text-anchor="end"><tspan x="246" dy="0">Keywords only (BM25)</tspan></text>
+<text x="756.3199999999999" y="155.5" font-size="13" fill="#1f2328" font-weight="400" text-anchor="start"><tspan x="756.3199999999999" dy="0">0.763</tspan></text>
+<path d="M260,184 h418.40000000000003 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-418.40000000000003 z" fill="#9cc3e8"/>
+<text x="246" y="199.5" font-size="13.5" fill="#1f2328" font-weight="400" text-anchor="end"><tspan x="246" dy="0">Rank fusion (RRF)</tspan></text>
+<text x="690.4000000000001" y="199.5" font-size="13" fill="#1f2328" font-weight="400" text-anchor="start"><tspan x="690.4000000000001" dy="0">0.660</tspan></text>
+<path d="M260,228 h328.16 a4,4 0 0 1 4,4 v14 a4,4 0 0 1 -4,4 h-328.16 z" fill="#9cc3e8"/>
+<text x="246" y="243.5" font-size="13.5" fill="#1f2328" font-weight="400" text-anchor="end"><tspan x="246" dy="0">Meaning only (MiniLM)</tspan></text>
+<text x="600.1600000000001" y="243.5" font-size="13" fill="#1f2328" font-weight="400" text-anchor="start"><tspan x="600.1600000000001" dy="0">0.519</tspan></text>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="380" viewBox="0 0 1136 380" role="img" aria-label="FieldScout indexing" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>FieldScout indexing</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker></defs>
+<rect x="0.5" y="0.5" width="1135" height="379" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="36" y="44" font-size="17" fill="#1f2328" font-weight="650" text-anchor="start"><tspan x="36" dy="0">Indexing</tspan></text>
+<text x="36" y="66" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="36" dy="0">An admin sets up each site once and refreshes it when the documentation changes.</tspan></text>
+<rect x="36" y="96" width="192" height="150" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<circle cx="62" cy="122" r="12" fill="#185fa5"/><text x="62" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="62" dy="0">1</tspan></text>
+<text x="82" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="82" dy="0">Site setup</tspan></text>
+<text x="52" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="52" dy="0">The admin enters the site's</tspan><tspan x="52" dy="18">address and the pages</tspan><tspan x="52" dy="18">where its documentation</tspan><tspan x="52" dy="18">starts.</tspan></text>
+<rect x="254" y="96" width="192" height="150" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<circle cx="280" cy="122" r="12" fill="#185fa5"/><text x="280" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="280" dy="0">2</tspan></text>
+<text x="300" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="300" dy="0">Crawling</tspan></text>
+<text x="270" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="270" dy="0">It follows links within</tspan><tspan x="270" dy="18">the allowed pages, obeys</tspan><tspan x="270" dy="18">robots.txt, and waits</tspan><tspan x="270" dy="18">between requests.</tspan></text>
+<rect x="472" y="96" width="192" height="150" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<circle cx="498" cy="122" r="12" fill="#185fa5"/><text x="498" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="498" dy="0">3</tspan></text>
+<text x="518" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="518" dy="0">Splitting</tspan></text>
+<text x="488" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="488" dy="0">Each page is split at</tspan><tspan x="488" dy="18">its headings, so answers</tspan><tspan x="488" dy="18">can link to the exact</tspan><tspan x="488" dy="18">section.</tspan></text>
+<rect x="690" y="96" width="192" height="150" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<circle cx="716" cy="122" r="12" fill="#185fa5"/><text x="716" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="716" dy="0">4</tspan></text>
+<text x="736" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="736" dy="0">Indexing</tspan></text>
+<text x="706" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="706" dy="0">Sections are indexed by</tspan><tspan x="706" dy="18">keywords (BM25) and by</tspan><tspan x="706" dy="18">meaning (MiniLM), so</tspan><tspan x="706" dy="18">other wording still matches.</tspan></text>
+<rect x="908" y="96" width="192" height="150" rx="10" fill="#e6f1fb" stroke="#9cc3e8" stroke-width="1.2"/>
+<circle cx="934" cy="122" r="12" fill="#185fa5"/><text x="934" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="934" dy="0">5</tspan></text>
+<text x="954" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="954" dy="0">Storage</tspan></text>
+<text x="924" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="924" dy="0">The index is stored in</tspan><tspan x="924" dy="18">the database and shared</tspan><tspan x="924" dy="18">by every user.</tspan></text>
+<line x1="228" y1="171.0" x2="256" y2="171.0" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="446" y1="171.0" x2="474" y2="171.0" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="664" y1="171.0" x2="692" y2="171.0" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="882" y1="171.0" x2="910" y2="171.0" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M1004.0,246 L1004.0,298 L350.0,298 L350.0,249" fill="none" stroke="#59636e" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="677.0" y="320" font-size="13" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="677.0" dy="0">A refresh reads the documentation again and updates only the pages that changed.</tspan></text>
+</svg>

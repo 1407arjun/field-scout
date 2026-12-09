@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" role="img" aria-label="FieldScout request flow" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>FieldScout request flow</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker></defs>
+<rect x="0.5" y="0.5" width="999" height="439" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="36" y="44" font-size="17" fill="#1f2328" font-weight="650" text-anchor="start"><tspan x="36" dy="0">Request flow</tspan></text>
+<text x="36" y="66" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="36" dy="0">A new answer takes about 10–30 seconds. A saved answer appears instantly.</tspan></text>
+<rect x="36" y="96" width="216" height="132" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<circle cx="62" cy="122" r="12" fill="#185fa5"/><text x="62" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="62" dy="0">1</tspan></text>
+<text x="82" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="82" dy="0">Help request</tspan></text>
+<text x="52" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="52" dy="0">You click ? next to a field,</tspan><tspan x="52" dy="18">such as Expiration on GitHub's</tspan><tspan x="52" dy="18">new token page.</tspan></text>
+<rect x="280" y="96" width="216" height="132" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<circle cx="306" cy="122" r="12" fill="#185fa5"/><text x="306" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="306" dy="0">2</tspan></text>
+<text x="326" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="326" dy="0">Field description</tspan></text>
+<text x="296" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="296" dy="0">It sends the field's label, hint</tspan><tspan x="296" dy="18">and section heading, but never</tspan><tspan x="296" dy="18">what you typed.</tspan></text>
+<rect x="524" y="96" width="216" height="132" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<circle cx="550" cy="122" r="12" fill="#185fa5"/><text x="550" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="550" dy="0">3</tspan></text>
+<text x="570" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="570" dy="0">Search</tspan></text>
+<text x="540" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="540" dy="0">It searches that site's saved</tspan><tspan x="540" dy="18">documentation for the sections</tspan><tspan x="540" dy="18">that best match the field.</tspan></text>
+<rect x="768" y="96" width="216" height="132" rx="10" fill="#e6f1fb" stroke="#9cc3e8" stroke-width="1.2"/>
+<circle cx="794" cy="122" r="12" fill="#185fa5"/><text x="794" y="126.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="794" dy="0">4</tspan></text>
+<text x="814" y="127" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="814" dy="0">Answer generation</tspan></text>
+<text x="784" y="152" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="784" dy="0">It writes a short answer from</tspan><tspan x="784" dy="18">the matched sections only and</tspan><tspan x="784" dy="18">lists the ones it used.</tspan></text>
+<line x1="252" y1="162.0" x2="282" y2="162.0" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="496" y1="162.0" x2="526" y2="162.0" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="740" y1="162.0" x2="770" y2="162.0" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="524" y="300" width="216" height="104" rx="10" fill="#eef1f4" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="540" y="330" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="540" dy="0">No match</tspan></text>
+<text x="540" y="356" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="540" dy="0">The popup says “Not</tspan><tspan x="540" dy="18">documented” right away</tspan><tspan x="540" dy="18">instead of guessing.</tspan></text>
+<rect x="768" y="300" width="216" height="104" rx="10" fill="#fff6dd" stroke="#f0cf7a" stroke-width="1.2"/>
+<circle cx="794" cy="326" r="12" fill="#185fa5"/><text x="794" y="330.5" font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><tspan x="794" dy="0">5</tspan></text>
+<text x="814" y="331" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="814" dy="0">Popup</tspan></text>
+<text x="784" y="356" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="784" dy="0">The popup shows a summary,</tspan><tspan x="784" dy="18">the expected format, an</tspan><tspan x="784" dy="18">example, and source links.</tspan></text>
+<line x1="632.0" y1="228" x2="632.0" y2="298" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="640.0" y="266" font-size="12" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="640.0" dy="0">no match</tspan></text>
+<line x1="876.0" y1="228" x2="876.0" y2="298" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="36" y="300" width="460" height="104" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="52" y="330" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="52" dy="0">Answer cache</tspan></text>
+<text x="52" y="356" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="52" dy="0">Answers are kept, so the next person who asks</tspan><tspan x="52" dy="18">about the same field gets one instantly, without</tspan><tspan x="52" dy="18">calling Illinois Chat again.</tspan></text>
+</svg>

@@ -2,8 +2,8 @@
 {% block title %}Demo forms · FieldScout{% endblock %}
 {% block content %}
 <h1>Demo forms</h1>
-<p class="meta">Saved copies of real sign-up and settings forms with the extension's content script loaded, so the
-help button can be tried without installing the extension or signing in to each site.</p>
+<p class="meta">These are saved copies of real sign-up and settings forms with the extension's content script loaded.
+Use them to try the help button without installing the extension or signing in to each site.</p>
 {% for site, pages in groups %}
 <h2>{{ site }}</h2>
 <ul>{% for p in pages %}<li><a href="{{ p.url }}">{{ p.title }}</a></li>{% endfor %}</ul>

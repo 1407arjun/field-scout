@@ -1,8 +1,8 @@
 # FieldScout extension
 
-Chrome extension (Manifest V3) that adds a **?** button to the focused form field. Clicking it, or pressing
-<kbd>Alt</kbd>+<kbd>/</kbd>, opens a popup with an explanation from the FieldScout server's `/help` endpoint.
-Plain JavaScript with no build step.
+The FieldScout Chrome extension (Manifest V3) adds a **?** button to the focused form field. Clicking it, or pressing
+<kbd>Alt</kbd>+<kbd>/</kbd>, opens a popup with an explanation from the FieldScout server's `/help` endpoint. The
+extension is written in plain JavaScript and needs no build step.
 
 ## Install
 
@@ -65,7 +65,8 @@ With the real server running, <http://localhost:8000/demo/> serves the evaluatio
 - **Server starting:** if the server returns a non-JSON response or 502, 503, or 504, the popup retries every 8 s, up to
   15 times. A 429 response shows **Busy** with a Retry button.
 - **Caching:** responses are cached in memory per hostname, path, and field. Errors aren't cached.
-- **Closing:** Escape (focus returns to the field), a click outside the popup, or focusing another field.
+- **Closing:** the popup closes when you press Escape (focus returns to the field), click outside it, or focus
+  another field.
 - **Safety:** all response text is inserted with `textContent`. Source links must be `http` or `https`, open in a new
   tab with `rel="noopener noreferrer"`, and at most three are shown.
 
@@ -75,5 +76,5 @@ With the real server running, <http://localhost:8000/demo/> serves the evaluatio
 python3 deploy/package_extension.py
 ```
 
-Builds `dist/fieldscout-extension-<version>.zip` containing only the runtime files. Unzip it and use **Load unpacked**
+This builds `dist/fieldscout-extension-<version>.zip`, which contains only the files the extension needs to run. Unzip it and use **Load unpacked**
 on the folder. The privacy policy is served by the server at `/privacy`.

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1042" height="590" viewBox="0 0 1042 590" role="img" aria-label="FieldScout components: Chrome extension, Vercel, Illinois Chat, Supabase and GitHub Actions" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>FieldScout components: Chrome extension, Vercel, Illinois Chat, Supabase and GitHub Actions</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker></defs>
+<rect x="0.5" y="0.5" width="1041" height="589" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="36" y="44" font-size="17" fill="#1f2328" font-weight="650" text-anchor="start"><tspan x="36" dy="0">Components</tspan></text>
+<rect x="36" y="104" width="220" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="52" y="134" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="52" dy="0">Chrome extension</tspan></text>
+<text x="52" y="160" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="52" dy="0">Each user installs it to</tspan><tspan x="52" dy="18">ask for help on a field.</tspan></text>
+<rect x="36" y="300" width="220" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="52" y="330" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="52" dy="0">Admin</tspan></text>
+<text x="52" y="356" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="52" dy="0">Adds sites and starts</tspan><tspan x="52" dy="18">refreshes from the browser.</tspan></text>
+<rect x="386" y="104" width="250" height="306" rx="10" fill="#e6f1fb" stroke="#9cc3e8" stroke-width="1.2"/>
+<text x="402" y="134" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="402" dy="0">Vercel</tspan></text>
+<text x="402" y="160" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="402" dy="0">Runs the FieldScout server,</tspan><tspan x="402" dy="18">which answers help requests</tspan><tspan x="402" dy="18">and serves the admin pages.</tspan></text>
+<rect x="766" y="104" width="240" height="110" rx="10" fill="#fff6dd" stroke="#f0cf7a" stroke-width="1.2"/>
+<text x="782" y="134" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="782" dy="0">Illinois Chat</tspan></text>
+<text x="782" y="160" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="782" dy="0">Writes each answer from the</tspan><tspan x="782" dy="18">passages the server sends.</tspan></text>
+<rect x="766" y="300" width="240" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="782" y="330" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="782" dy="0">Supabase</tspan></text>
+<text x="782" y="356" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="782" dy="0">Stores sites, documentation</tspan><tspan x="782" dy="18">sections, saved answers, and</tspan><tspan x="782" dy="18">refresh history.</tspan></text>
+<rect x="386" y="456" width="250" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="402" y="486" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="402" dy="0">GitHub Actions</tspan></text>
+<text x="402" y="512" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="402" dy="0">Runs crawls that take too</tspan><tspan x="402" dy="18">long for Vercel, and keeps</tspan><tspan x="402" dy="18">Supabase active.</tspan></text>
+<line x1="256" y1="159" x2="384" y2="159" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="321.0" y="149" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="321.0" dy="0">help request</tspan></text>
+<line x1="256" y1="355" x2="384" y2="355" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="321.0" y="345" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="321.0" dy="0">admin actions</tspan></text>
+<line x1="636" y1="159" x2="764" y2="159" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="701.0" y="132" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="701.0" dy="0">passages</tspan><tspan x="701.0" dy="17">and answers</tspan></text>
+<line x1="636" y1="355" x2="764" y2="355" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="701.0" y="345" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="701.0" dy="0">data</tspan></text>
+<line x1="511.0" y1="410" x2="511.0" y2="454" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="521.0" y="440" font-size="12" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="521.0" dy="0">refresh jobs</tspan></text>
+<path d="M636,511 L886.0,511 L886.0,413" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="761.0" y="501" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="761.0" dy="0">job results</tspan></text>
+</svg>

@@ -19,7 +19,7 @@ from urllib.parse import urldefrag, urljoin, urlparse
 import httpx
 from bs4 import BeautifulSoup
 
-USER_AGENT = "FieldScoutCrawler/0.2 (CS410 course project; educational, low-rate)"
+USER_AGENT = "FieldScoutCrawler/0.3 (+https://github.com/1407arjun/field-scout; low-rate documentation crawler)"
 
 
 @dataclass

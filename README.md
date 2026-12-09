@@ -5,56 +5,81 @@ click the **?** button, and a popup shows a short explanation, the expected form
 documentation sections it was written from. If the documentation doesn't cover the field, the popup says so instead of
 guessing.
 
-FieldScout was built for CS 410 (Text Information Systems) at the University of Illinois Urbana-Champaign.
+- **Search:** each site's documentation is crawled ahead of time and searched by both keywords and meaning. If
+  nothing is close enough to the field, FieldScout reports that the field isn't documented.
+- **Source-based answers:** a language model, accessed through Illinois Chat, writes each explanation using only
+  the documentation passages it is given, and must name the passages it used.
+- **Shared server:** one server indexes each site once and saves answers for all users. An admin interface is used to
+  add sites and refresh their documentation.
+- **Automatic evaluation:** search quality and answer accuracy are measured by scripts and a second language model,
+  so no one has to label results by hand.
 
-- **Retrieval:** hybrid BM25 and MiniLM search over crawled documentation, with a threshold that decides whether
-  anything relevant was found.
-- **Grounded answers:** an LLM (through the Illinois Chat API) writes the explanation from the retrieved passages only,
-  and every answer must cite them.
-- **Shared server:** one backend indexes each site once and caches answers for all users. It includes an admin
-  interface for adding sites and refreshing their documentation.
-- **Automatic evaluation:** retrieval metrics and LLM-as-a-judge faithfulness scores, with no manual labeling.
+FieldScout currently supports GitHub, GitLab, PyPI, and Zenodo. More sites can be added from the admin interface.
 
-Supported sites: GitHub, GitLab, PyPI, and Zenodo. Sites can be added from the admin interface.
+<p align="center"><img src="docs/images/how-it-works.svg" alt="Request flow: when you click the help button, the extension describes the field, the server searches the site's documentation, Illinois Chat writes a short answer from the matched sections, and the popup shows it with links. If nothing matches, the popup says the field isn't documented." width="100%"></p>
 
 ## Contents
 
-- [How it works](#how-it-works)
+- [Illinois Chat](#illinois-chat)
+- [Architecture](#architecture)
 - [Quickstart](#quickstart)
 - [Configuration](#configuration)
 - [Admin interface](#admin-interface)
 - [Deployment](#deployment)
 - [API](#api)
 - [Evaluation](#evaluation)
+- [Results](#results)
+- [Future work](#future-work)
 - [Development](#development)
 - [Project layout](#project-layout)
 
-## How it works
+## Illinois Chat
 
-```
- Chrome extension (extension/)                          Backend (backend/)
- ┌───────────────────────────────────────┐   POST    ┌──────────────────────────────────────────────┐
- │ content.js: detect the focused field, │  /help    │ retrieve.py: query from label, helper text,  │
- │ read its label, placeholder, name/id, │ ────────▶ │ name, section and page title; BM25 + MiniLM   │
- │ helper text, section and page title   │           │ fusion; "no documentation" threshold          │
- │ popup: summary, format, example,      │ ◀──────── │ explain.py: grounded prompt to Illinois Chat, │
- │ sources                               │   JSON    │ citation check, extractive fallback           │
- └───────────────────────────────────────┘           └──────────────────────▲───────────────────────┘
-                                   crawl.py → extract.py → chunk.py → index.py (BM25 + embeddings)
-```
+[Illinois Chat](https://chat.illinois.edu) is the University of Illinois platform for using large language models.
+FieldScout uses it for one thing: sending a prompt to a model and getting text back. It doesn't use Illinois Chat's
+own document search; FieldScout finds the documentation itself and passes it in.
+
+### Project settings
+
+The Illinois Chat project (Illinois Chat calls a project a "course") has the following settings:
+
+| Setting | Value | Purpose |
+|---|---|---|
+| Project name | `field-scout` | Every request names the project. Set as `ILLINOIS_CHAT_COURSE`. |
+| API key | Created in the project's settings | Lets the FieldScout server make requests. Stored only in `.env` and as a server secret. |
+| Models | `qwen3:32b`, `gpt-oss:120b`, `llama4:16x17b` (also `gpt-oss:20b`, `gemma3:27b`) | `qwen3:32b` writes the answers in the popup. `gpt-oss:120b` and `llama4:16x17b` grade answers during evaluation. |
+| System prompt | A short default prompt about explaining form fields | Each request sends its own instructions too, so FieldScout doesn't rely on it. |
+| Uploaded documents | None | If documents were uploaded, Illinois Chat would add its own search results and citations to answers. Leaving it empty keeps answers based only on the passages FieldScout sends. |
+
+### Usage
+
+Illinois Chat is used in two places:
+
+- **In the popup:** when a field matches the documentation, the server sends the field description and the matching
+  passages, and the model writes a short answer that names the passages it used. Answers are saved, so each field is
+  only sent once.
+- **During evaluation:** a different model marks which passages are relevant to each test field and grades each
+  answer against its sources. See [Evaluation](#evaluation).
+
+When nothing in the documentation matches a field, Illinois Chat isn't called at all.
+
+## Architecture
+
+<p align="center"><img src="docs/images/indexing.svg" alt="Indexing: an admin adds a site, the crawler reads its documentation pages, pages are split into sections by heading, each section is indexed by keywords and by meaning, and the result is saved in the database. A refresh updates only pages that changed." width="100%"></p>
 
 1. **Indexing.** For each site, the crawler fetches documentation pages within a configured URL scope. It respects
    robots.txt and waits 0.5 s between requests. Pages are split into chunks by heading and indexed with BM25 and
    [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) embeddings.
-2. **Retrieval.** The extension sends a description of the field, never its value. The server builds a query from it
-   and ranks chunks with a weighted fusion of BM25 and cosine scores. If the best match is weak on both, the server
-   returns "not found" without calling the LLM.
-3. **Explanation.** The LLM receives only the numbered passages and must return JSON with citations. Answers that cite
-   no valid passage are replaced with extractive excerpts. If the LLM is unavailable, the popup shows the top excerpts
-   with links.
+2. **Retrieval.** The extension sends a description of the field, never its value. The server turns that description
+   into a search query and ranks chunks by combining their keyword (BM25) and meaning (embedding similarity) scores.
+   If even the best match scores low on both, the server reports that the field isn't documented and doesn't call the
+   LLM.
+3. **Explanation.** The LLM receives only the numbered passages and must reply in JSON that lists the passages it used.
+   If an answer doesn't cite any of the passages it was given, the server shows excerpts from the top passages instead.
+   The same happens when the LLM is unavailable.
 
-The popup runs a fast retrieval-only request alongside the LLM request, so "not found" appears immediately. An
-uncached LLM answer takes about 10–30 s; cached answers return instantly.
+When the popup opens, it sends a quick search-only request at the same time as the full request, so "Not documented"
+appears right away. A new LLM answer takes about 10–30 seconds; answers that were already saved return instantly.
 
 ## Quickstart
 
@@ -114,7 +139,7 @@ Settings are read from environment variables and from `.env` in the repository r
 | Variable | Default | Description |
 |---|---|---|
 | `ILLINOIS_CHAT_API_KEY` | | API key for Illinois Chat. Required for LLM answers. |
-| `ILLINOIS_CHAT_COURSE` | | Illinois Chat course name. Required for LLM answers. |
+| `ILLINOIS_CHAT_COURSE` | | Illinois Chat project name (Illinois Chat calls it a course). Required for LLM answers. |
 | `ILLINOIS_CHAT_MODEL` | `qwen3:32b` | Model that writes answers. |
 | `EVAL_MODEL` | `gpt-oss:120b` | Model used for evaluation labels and judging. |
 | `LLM_TIMEOUT_S` | `60` | Timeout for one LLM request, in seconds. |
@@ -122,7 +147,7 @@ Settings are read from environment variables and from `.env` in the repository r
 | `DATABASE_URL` | | Postgres connection string. When unset, data is stored in files under `data/`. |
 | `ADMIN_PASSWORD` | | Password for `/admin`. The admin interface is turned off when unset. |
 | `SESSION_SECRET` | | Key that signs admin sessions. Use a long random string. |
-| `SECURE_COOKIES` | `1` on Vercel, else `0` | Mark the admin session cookie `Secure`. |
+| `SECURE_COOKIES` | `1` on Vercel, else `0` | Send the admin session cookie over HTTPS only. |
 | `RATE_LIMIT_LLM_N`, `RATE_LIMIT_LLM_WINDOW` | `20`, `600` | Uncached LLM answers allowed per client IP per window (seconds). |
 | `RATE_LIMIT_FAST_N`, `RATE_LIMIT_FAST_WINDOW` | `120`, `60` | Retrieval-only requests allowed per client IP per window. |
 | `PROXY_HOPS` | `1` | Trusted proxies in front of the server, used to read the client IP from `X-Forwarded-For`. |
@@ -145,13 +170,13 @@ thresholds. **Preview crawl scope** fetches only the seed pages and lists the li
 The site list marks each site as **Fresh** (refreshed in the last 14 days), **Aging** (14–45 days), or **Stale**
 (over 45 days).
 
-Each site page has three jobs:
+Each site's page has three buttons, and each one starts a job:
 
 | Job | What it does |
 |---|---|
-| **Check for changes** | Sends a conditional request for every stored page and compares a hash of the extracted text. Reports changed, new, and removed pages without touching the index. |
-| **Refresh** | Crawls again with conditional requests. Re-indexes only changed and new pages, and drops pages that return 404/410 or fall out of scope. Cached answers for the site are invalidated. If nothing can be fetched, the job fails and the existing index stays. |
-| **Rebuild** | Downloads and re-indexes every page. Use after changing extraction or chunking code. |
+| **Check for changes** | Asks the website whether each stored page has changed (using conditional requests), and compares the page text with the saved copy. Reports how many pages changed, are new, or were removed. The index isn't modified. |
+| **Refresh** | Crawls the site again and re-indexes only new and changed pages. Pages that no longer exist (404 or 410) or are now outside the crawl rules are removed. Saved answers for the site are cleared. If no page can be fetched, the job fails and the existing index is kept. |
+| **Rebuild** | Downloads and re-indexes every page. Use this after changing the code that extracts or splits page text. |
 
 Jobs only run when started from the admin interface or the CLI (`cli.py check|refresh|rebuild <site>`); nothing runs
 on a schedule.
@@ -161,18 +186,12 @@ on a schedule.
 The hosted setup runs on free tiers of Vercel, Supabase, and GitHub Actions. All extension users share one server,
 so each site is indexed once and answers are cached for everyone.
 
-```
- extension ── HTTPS ──▶ Vercel: FastAPI as one Python function
-                           │   admin jobs ──▶ GitHub Actions: cli.py run-job <id>
-                           ▼                         │
-                        Supabase Postgres  ◀─────────┘
-                        (sites, pages, chunks, jobs, answer cache, rate limits)
-```
+<p align="center"><img src="docs/images/architecture.svg" alt="FieldScout components: the Chrome extension and the admin talk to the server on Vercel. Vercel asks Illinois Chat for answers and reads and saves data in Supabase. Admin refreshes run on GitHub Actions, which writes results to Supabase and keeps it awake." width="100%"></p>
 
 A Vercel function can run for at most 300 seconds, and a crawl can take longer. On Vercel, admin jobs are therefore
 recorded in Postgres and run by the `Refresh job` GitHub Actions workflow, which reports progress back to the
-database. Semantic search runs on ONNX Runtime instead of PyTorch to stay under Vercel's 500 MB function size limit.
-The vectors are identical to the PyTorch ones.
+database. The meaning-based search runs on ONNX Runtime instead of PyTorch to stay under Vercel's 500 MB function
+size limit. Both produce the same vectors.
 
 ### Supabase
 
@@ -226,12 +245,12 @@ The vectors are identical to the PyTorch ones.
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/help` | Help for one form field. |
-| `GET` | `/sites` | Enabled sites and whether each is indexed. |
+| `POST` | `/help` | Returns help for one form field. |
+| `GET` | `/sites` | Lists enabled sites and whether each one is indexed. |
 | `GET` | `/health` | Returns `{"status": "ok"}`. |
-| `GET` | `/privacy` | Privacy policy for the extension. |
-| `GET` | `/demo/` | Saved forms with the content script loaded. |
-| | `/admin/` | Admin interface (password protected). |
+| `GET` | `/privacy` | Shows the extension's privacy policy. |
+| `GET` | `/demo/` | Shows saved forms with the extension's content script loaded. |
+| | `/admin/` | Opens the admin interface (password protected). |
 
 `POST /help` request:
 
@@ -266,7 +285,7 @@ fragment. Requests over the rate limit return `429` with a `Retry-After` header.
 
 The evaluation uses 87 fields from saved copies of 10 real forms (`eval/fixtures/`) and runs without manual labeling.
 Answers are written by `ILLINOIS_CHAT_MODEL` and graded by `EVAL_MODEL`, a different model family, so the system
-doesn't grade its own output. A second judge measures agreement between graders.
+doesn't grade its own output. A second model also grades the answers, which shows how consistent the grading is.
 
 | Step | Command | Output |
 |---|---|---|
@@ -276,30 +295,86 @@ doesn't grade its own output. A second judge measures agreement between graders.
 | Answer quality | `.venv/bin/python eval/run_judge_eval.py --second-judge llama4:16x17b` | Faithfulness, claim support, judge agreement |
 | Report | `.venv/bin/python eval/report.py` | `eval/results/REPORT.md` |
 
-`label_tool.py` has the evaluation model judge the pooled top candidates from every retrieval method; `--relabel`
-labels everything again. Use `--model` or `--judge-model` to change models for one run. Only models enabled for the
-course in Illinois Chat can be used.
-
-Results with hybrid retrieval and page context (full numbers in `eval/results/REPORT.md`):
-
-| Metric | Value |
-|---|---|
-| Precision@1 / MRR | 0.685 / 0.780 |
-| Recall@3 | 0.663 |
-| Coverage (answer shown and a relevant passage in the top 3) | 82.2% |
-| Mean faithfulness (1–5) | 4.37 |
-| Answers fully supported by cited passages | 65.3% |
-| Claims supported by cited passages | 88.7% |
-| Fields without documentation correctly reported as not found | 50.0% |
+`label_tool.py` collects the top results from every search method and asks the evaluation model whether each one is
+relevant to the field. `--relabel` labels everything again. Use `--model` or `--judge-model` to change models for one run. Only models enabled for the
+Illinois Chat project can be used.
 
 Notes:
 
-- `pypi/register.html` and `gitlab/sign_up.html` are saved copies of the live pages. The other fixtures are forms that
-  need a login; they are reconstructed from the live forms' fields and marked as such in a comment at the top.
-- The Illinois Chat course has a project-wide system prompt for the popup. The labeler and judge send their own system
-  messages so they aren't bound by it.
-- Illinois Chat can add citations to files uploaded to the course. `explain.clean_text` removes them; keeping the
-  course free of uploaded files avoids them entirely.
+- `pypi/register.html` and `gitlab/sign_up.html` are saved copies of the live pages. The other forms require signing
+  in, so they were rebuilt from the fields on the live forms. A comment at the top of each one says so.
+- The labeler and judge send their own instructions, so the project's default system prompt doesn't affect them.
+- If files are ever uploaded to the Illinois Chat project, its citations can appear in answers. `explain.clean_text`
+  removes them.
+
+## Results
+
+These results come from 87 fields on 10 forms across GitHub, GitLab, PyPI, and Zenodo. The documentation covers 73
+of the fields and doesn't cover the other 14. Full numbers are in [eval/results/REPORT.md](eval/results/REPORT.md).
+
+<p align="center"><img src="docs/images/retrieval-results.svg" alt="Mean reciprocal rank by search method: keywords plus meaning (hybrid) 0.780, keywords only 0.763, rank fusion 0.660, meaning only 0.519." width="100%"></p>
+
+### Retrieval
+
+- Combining keyword and meaning search gives the best ranking. Its top result is relevant for 68.5% of fields
+  (precision@1), and its mean reciprocal rank is 0.780.
+- Keyword search does most of the work and scores 0.763 on its own. Meaning-based search scores only 0.519 on its own,
+  but it still improves the combined result.
+- Including the page title and section heading in the search helps the keyword-based methods. For hybrid search,
+  mean reciprocal rank rises from 0.704 to 0.780.
+- For 82.2% of fields with documentation, FieldScout shows an answer and a relevant section is in its top three results.
+
+| Site | Precision@1 | Recall@3 | MRR | Fields |
+|---|---|---|---|---|
+| GitHub | 0.667 | 0.635 | 0.761 | 24 |
+| GitLab | 0.778 | 0.728 | 0.817 | 18 |
+| PyPI | 0.583 | 0.585 | 0.736 | 12 |
+| Zenodo | 0.684 | 0.685 | 0.795 | 19 |
+
+### Answer quality
+
+`qwen3:32b` wrote 75 answers, and `gpt-oss:120b` graded each one against the passages it cited.
+
+| Measure | Result |
+|---|---|
+| Average faithfulness score (1–5) | 4.37 |
+| Individual claims supported by the cited passages | 88.7% |
+| Answers where every claim is supported | 65.3% |
+| Answers relevant to the field | 100% |
+
+Most answers are accurate, but about a third contain at least one detail the cited passages don't state. A second
+grader (`llama4:16x17b`) was stricter: it rated 54.7% of answers fully supported, and the two graders agreed 62.7%
+of the time (Cohen's kappa 0.23). Automatic grading is useful for comparing versions, but individual grades are noisy.
+
+### Undocumented fields
+
+- FieldScout showed an answer for 68 of the 73 documented fields (93.2%).
+- It said "Not documented" for 7 of the 14 undocumented fields (50%). For the other 7, it showed an answer based on
+  loosely related documentation.
+
+The thresholds currently favor answering over staying silent. This is the weakest part of the system and the main
+target for improvement.
+
+### Limitations
+
+The test set is small (87 fields on 4 sites), the relevance labels come from a model rather than
+from people, and 8 of the 10 forms were rebuilt from the live pages because those pages require signing in.
+
+## Future work
+
+- **Automatic documentation discovery.** Adding a site currently means an admin enters the documentation URLs and crawl
+  rules. FieldScout could instead start from the form's domain and find the documentation itself: check the page's
+  own help links, `docs.` and `help.` subdomains, and `sitemap.xml`, then propose seed URLs and allowed prefixes for
+  the admin to approve. Pages could also be indexed on demand, the first time someone asks about an unfamiliar site.
+- **Undocumented field detection.** Tune the thresholds on more fields without documentation, or add a final
+  check that asks the model whether the passages really describe the field.
+- **Scheduled refreshes.** Run *Check for changes* on a schedule and refresh sites whose documentation changed,
+  instead of waiting for an admin.
+- **User feedback.** A "Was this helpful?" button would show how well answers work for real users, alongside
+  the automatic evaluation.
+- **Response time.** Stream the answer into the popup as it's written, and pre-generate answers for the most common
+  fields on each site.
+- **Browser support.** Package the extension for Firefox and Safari.
 
 ## Development
 
@@ -309,8 +384,8 @@ Run the tests:
 cd backend && ../.venv/bin/python -m pytest -q
 ```
 
-Refresh tests use a fake documentation site built on `httpx.MockTransport`. To also run the Postgres store tests,
-set `TEST_DATABASE_URL` to a throwaway database.
+The refresh tests use a fake documentation site built with `httpx.MockTransport`. To also run the Postgres tests, set
+`TEST_DATABASE_URL` to a database that can be wiped.
 
 The extension can be tested without the real backend:
 
@@ -334,9 +409,9 @@ python3 deploy/package_extension.py
 |---|---|
 | `sites` | List configured sites. |
 | `check <site>`, `refresh <site>`, `rebuild <site>` | Run a job, as in the admin interface. |
-| `query <site> <label>` | Show retrieval results for a field label; add `--explain` for the LLM answer. |
+| `query <site> <label>` | Show search results for a field label. Add `--explain` to also get the LLM answer. |
 | `run-job <id>` | Run a queued job (used by GitHub Actions). |
-| `init-db`, `migrate-to-db`, `ping-db` | Create the Postgres schema, copy file-store data into Postgres, check the connection. |
+| `init-db`, `migrate-to-db`, `ping-db` | Create the Postgres tables, copy local file data into Postgres, or check the database connection. |
 
 ## Project layout
 
@@ -351,4 +426,5 @@ eval/                 Fixtures, field extraction, labeling, evaluation, report
 api/, vercel.json     Vercel entry point and function settings
 .github/workflows/    Refresh job and Supabase keep-alive workflows
 deploy/               Extension packaging script, icon generator
+docs/                 README diagrams and the script that generates them
 ```
