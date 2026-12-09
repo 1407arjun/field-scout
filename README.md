@@ -14,7 +14,8 @@ guessing.
 - **Automatic evaluation:** search quality and answer accuracy are measured by scripts and a second language model,
   so no one has to label results by hand.
 
-FieldScout currently supports GitHub, GitLab, PyPI, and Zenodo. More sites can be added from the admin interface.
+The list of supported websites is on the [FieldScout server's home page](https://field-scout-api.vercel.app/). More
+sites can be added from the admin interface.
 
 <p align="center"><img src="docs/images/how-it-works.svg" alt="Request flow: when you click the help button, the extension describes the field, the server searches the site's documentation, Illinois Chat writes a short answer from the matched sections, and the popup shows it with links. If nothing matches, the popup says the field isn't documented." width="100%"></p>
 
@@ -22,16 +23,12 @@ FieldScout currently supports GitHub, GitLab, PyPI, and Zenodo. More sites can b
 
 - [Illinois Chat](#illinois-chat)
 - [Architecture](#architecture)
-- [Quickstart](#quickstart)
-- [Configuration](#configuration)
-- [Admin interface](#admin-interface)
-- [Deployment](#deployment)
-- [API](#api)
+- [Using the extension](#using-the-extension)
+- [Admin guide](#admin-guide)
 - [Evaluation](#evaluation)
 - [Results](#results)
 - [Future work](#future-work)
-- [Development](#development)
-- [Project layout](#project-layout)
+- [Contributing](#contributing)
 
 ## Illinois Chat
 
@@ -81,231 +78,131 @@ When nothing in the documentation matches a field, Illinois Chat isn't called at
 When the popup opens, it sends a quick search-only request at the same time as the full request, so "Not documented"
 appears right away. A new LLM answer takes about 10–30 seconds; answers that were already saved return instantly.
 
-## Quickstart
+### Components
 
-Requirements: Python 3.9 or later, Google Chrome, and an [Illinois Chat](https://chat.illinois.edu) API key.
+<p align="center"><img src="docs/images/architecture.svg" alt="FieldScout components: the Chrome extension and the admin talk to the server on Vercel. Vercel asks Illinois Chat for answers and reads and saves data in Supabase. Admin refreshes run on GitHub Actions, which writes results to Supabase and keeps it awake." width="100%"></p>
 
-1. Create a virtual environment and install the dependencies:
+All extension users share one server, so each site is indexed once and saved answers are reused for everyone. The
+server runs on Vercel, which limits each request to 300 seconds. Crawls can take longer, so admin jobs are run by a
+GitHub Actions workflow that reports its progress back to the database.
 
-   ```bash
-   python3 -m venv .venv
-   ```
+## Using the extension
 
-   ```bash
-   .venv/bin/python -m pip install -r backend/requirements.txt
-   ```
+### Installation
 
-2. Create `.env` from the example and set `ILLINOIS_CHAT_API_KEY`:
+FieldScout isn't published on the Chrome Web Store, so it's installed from this repository:
 
-   ```bash
-   cp .env.example .env
-   ```
+1. Download or clone this repository.
+2. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
+3. Click **Load unpacked** and select the `extension/` folder.
 
-3. Build an index. A site takes 1–2 minutes to crawl:
+The extension connects to the hosted FieldScout server by default, so no other setup is needed.
 
-   ```bash
-   cd backend && ../.venv/bin/python cli.py rebuild github
-   ```
+### Getting help on a field
 
-   Repeat for `gitlab`, `pypi`, and `zenodo` as needed. Without `DATABASE_URL`, indexes are written to `data/`.
-   The first build downloads the MiniLM ONNX model (90 MB, pinned to a revision and checksum-verified) to
-   `~/.cache/fieldscout-models`.
+1. Open a form on a supported website and click into a field. A **?** button appears next to it.
+2. Click **?**, or press <kbd>Alt</kbd>+<kbd>/</kbd>. A popup opens next to the field.
+3. Read the explanation. Links at the bottom open the documentation sections the answer was based on.
 
-4. Start the server from the repository root:
+The label at the top of the popup shows what kind of answer it is:
 
-   ```bash
-   .venv/bin/python -m uvicorn app.api:app --app-dir backend --port 8000
-   ```
+| Label | Meaning |
+|---|---|
+| **From the docs** | A summary written from the site's documentation, with the expected format and an example when the documentation gives one. |
+| **Excerpts** | The most relevant passages from the documentation, shown when a summary couldn't be written. |
+| **Not documented** | The site's documentation doesn't explain this field. |
+| **Can't connect** | The server couldn't be reached. Click **Retry** to try again. |
+| **Busy** | Too many requests were sent in a short time. Wait a moment and click **Retry**. |
 
-5. Load the extension: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the
-   `extension/` folder. The extension uses the hosted server by default. To use your local one, open FieldScout's
-   options, set the server URL to `http://localhost:8000`, and allow the permission Chrome asks for.
+The first answer for a field takes about 10–30 seconds. Answers are saved, so the same field opens instantly after
+that. If the server hasn't been used for a while, the popup shows that the server is starting and retries on its own.
 
-6. Open a supported form, such as `github.com/new`, focus a field, and click **?** (or press <kbd>Alt</kbd>+<kbd>/</kbd>).
+Press <kbd>Esc</kbd> or click outside the popup to close it.
 
-To try FieldScout without the extension or signing in to each site, open <http://localhost:8000/demo/>. It serves
-saved copies of the evaluation forms with the content script loaded.
+### Options
 
-Query the index directly from the command line:
+Click the FieldScout icon in Chrome's toolbar to open the options page. From there you can:
 
-```bash
-cd backend && ../.venv/bin/python cli.py query github "Repository name" --page-title "Create a new repository" --explain
-```
+- turn FieldScout off everywhere with **Show help on form fields**;
+- turn it off for specific websites under **Turned off on these sites**;
+- change the **Server URL**, for example to use a local server during development, and check it with
+  **Test connection**.
 
-## Configuration
+### Privacy
 
-Settings are read from environment variables and from `.env` in the repository root.
+The extension sends a description of the field (its label, hint text, section heading, and the page title) and the
+page address without its query string. It never reads or sends what you type. The full
+[privacy policy](https://field-scout-api.vercel.app/privacy) explains what is stored and for how long.
 
-| Variable | Default | Description |
-|---|---|---|
-| `ILLINOIS_CHAT_API_KEY` | | API key for Illinois Chat. Required for LLM answers. |
-| `ILLINOIS_CHAT_COURSE` | | Illinois Chat project name (Illinois Chat calls it a course). Required for LLM answers. |
-| `ILLINOIS_CHAT_MODEL` | `qwen3:32b` | Model that writes answers. |
-| `EVAL_MODEL` | `gpt-oss:120b` | Model used for evaluation labels and judging. |
-| `LLM_TIMEOUT_S` | `60` | Timeout for one LLM request, in seconds. |
-| `MAX_CONCURRENT_LLM` | `4` | Concurrent LLM requests per server instance. |
-| `DATABASE_URL` | | Postgres connection string. When unset, data is stored in files under `data/`. |
-| `ADMIN_PASSWORD` | | Password for `/admin`. The admin interface is turned off when unset. |
-| `SESSION_SECRET` | | Key that signs admin sessions. Use a long random string. |
-| `SECURE_COOKIES` | `1` on Vercel, else `0` | Send the admin session cookie over HTTPS only. |
-| `RATE_LIMIT_LLM_N`, `RATE_LIMIT_LLM_WINDOW` | `20`, `600` | Uncached LLM answers allowed per client IP per window (seconds). |
-| `RATE_LIMIT_FAST_N`, `RATE_LIMIT_FAST_WINDOW` | `120`, `60` | Retrieval-only requests allowed per client IP per window. |
-| `PROXY_HOPS` | `1` | Trusted proxies in front of the server, used to read the client IP from `X-Forwarded-For`. |
-| `JOB_RUNNER` | `github` on Vercel, else `thread` | Where refresh jobs run: a background thread, or a GitHub Actions workflow. |
-| `GITHUB_REPO`, `GH_DISPATCH_TOKEN` | | Repository (`owner/name`) and token used to start refresh workflows when `JOB_RUNNER=github`. |
-| `JOB_STALE_MINUTES` | `120` | A job with no result after this long is marked failed. |
-| `EMBED_BACKEND` | `onnx` | `onnx`, or `sentence-transformers` to use the PyTorch pipeline. |
-| `EMBED_CACHE_DIR` | `~/.cache/fieldscout-models` | Where the ONNX model is stored (`/tmp` on Vercel). |
-| `FORMHELP_DATA_DIR` | `data/` | Data directory for the file store. |
+## Admin guide
 
-Cached answers don't count toward the rate limits. With Postgres, the limits are shared by all server instances. The
-`rate_limits` table stores a salted hash of each client IP, not the address.
+Admins decide which websites FieldScout supports and keep their documentation up to date. Everything is done from the
+admin interface in a browser.
 
-## Admin interface
+### Signing in
 
-Set `ADMIN_PASSWORD` and `SESSION_SECRET`, start the server, and open <http://localhost:8000/admin>.
+Open <https://field-scout-api.vercel.app/admin> and enter the admin password. The password is set by whoever deployed
+the server (the `ADMIN_PASSWORD` setting). After five wrong attempts, sign-in is blocked for a few minutes.
 
-For each site you can set its form domains, seed URLs, allowed URL prefixes, deny patterns, page limit, and answer
-thresholds. **Preview crawl scope** fetches only the seed pages and lists the links that would be followed or skipped.
-The site list marks each site as **Fresh** (refreshed in the last 14 days), **Aging** (14–45 days), or **Stale**
-(over 45 days).
+### Adding a site
+
+Click **Add site** on the **Sites** page and fill in the form:
+
+| Setting | Description |
+|---|---|
+| **Key** | A short ID for the site, such as `github`. It can't be changed later. |
+| **Name** | The name shown in the admin interface and on the server's home page. |
+| **Form domains** | The domains where the site's forms are, such as `github.com`. The extension uses these to pick the site. |
+| **Enabled** | Whether the extension gets answers for these domains. |
+| **Seed URLs** | The documentation pages the crawler starts from. |
+| **Allowed URL prefixes** | Only links that start with one of these prefixes are followed. Every seed URL must match one. |
+| **Deny patterns** | Links that contain any of these patterns are skipped, for example release notes or other languages. |
+| **Maximum pages** | The most pages a single crawl will fetch. |
+| **Answer thresholds** | Advanced. How close a match must be before FieldScout answers instead of saying "Not documented". The defaults work for most sites. |
+
+Before saving, click **Preview crawl scope**. It fetches only the seed pages and lists which of their links would be
+followed or skipped, so the allowed prefixes and deny patterns can be adjusted before a full crawl. After saving, open
+the site and click **Rebuild** to index its documentation.
+
+### Keeping documentation up to date
+
+The **Sites** page shows how recently each site was refreshed: **Fresh** (within 14 days), **Aging** (14–45 days), or
+**Stale** (more than 45 days). It also shows **Settings changed** when a site's settings were edited after its last
+refresh, and the number of changed pages found by the last check.
 
 Each site's page has three buttons, and each one starts a job:
 
 | Job | What it does |
 |---|---|
-| **Check for changes** | Asks the website whether each stored page has changed (using conditional requests), and compares the page text with the saved copy. Reports how many pages changed, are new, or were removed. The index isn't modified. |
-| **Refresh** | Crawls the site again and re-indexes only new and changed pages. Pages that no longer exist (404 or 410) or are now outside the crawl rules are removed. Saved answers for the site are cleared. If no page can be fetched, the job fails and the existing index is kept. |
-| **Rebuild** | Downloads and re-indexes every page. Use this after changing the code that extracts or splits page text. |
+| **Check for changes** | Asks the website whether each stored page has changed and compares the page text with the saved copy. Reports how many pages changed, are new, or were removed. The index isn't modified. |
+| **Refresh** | Crawls the site again and re-indexes only new and changed pages. Pages that no longer exist or are now outside the crawl rules are removed. Saved answers for the site are cleared. If no page can be fetched, the job fails and the existing index is kept. |
+| **Rebuild** | Downloads and re-indexes every page. Use this for a new site, or after large changes to its settings. |
 
-Jobs only run when started from the admin interface or the CLI (`cli.py check|refresh|rebuild <site>`); nothing runs
-on a schedule.
+Jobs only run when an admin starts them; nothing runs on a schedule. Progress and logs appear in the **Jobs** list on
+the site's page.
 
-## Deployment
+### Deleting a site
 
-The hosted setup runs on free tiers of Vercel, Supabase, and GitHub Actions. All extension users share one server,
-so each site is indexed once and answers are cached for everyone.
-
-<p align="center"><img src="docs/images/architecture.svg" alt="FieldScout components: the Chrome extension and the admin talk to the server on Vercel. Vercel asks Illinois Chat for answers and reads and saves data in Supabase. Admin refreshes run on GitHub Actions, which writes results to Supabase and keeps it awake." width="100%"></p>
-
-A Vercel function can run for at most 300 seconds, and a crawl can take longer. On Vercel, admin jobs are therefore
-recorded in Postgres and run by the `Refresh job` GitHub Actions workflow, which reports progress back to the
-database. The meaning-based search runs on ONNX Runtime instead of PyTorch to stay under Vercel's 500 MB function
-size limit. Both produce the same vectors.
-
-### Supabase
-
-1. Create a project. Under **Connect**, copy the **Transaction pooler** connection string (port 6543) and fill in the
-   database password. This is `DATABASE_URL` in the steps below.
-2. Create the tables and copy your local indexes into the database. This doesn't re-crawl, so chunk IDs and evaluation
-   labels stay valid:
-
-   ```bash
-   cd backend && export DATABASE_URL='postgresql://postgres.<ref>:<password>@<region>.pooler.supabase.com:6543/postgres'
-   ```
-
-   ```bash
-   ../.venv/bin/python cli.py init-db && ../.venv/bin/python cli.py migrate-to-db
-   ```
-
-   `init-db` is safe to run again after schema changes.
-
-### GitHub
-
-1. In the repository settings, under **Secrets and variables → Actions**, add the secret `DATABASE_URL`.
-2. Create a fine-grained personal access token for this repository only, with **Actions: Read and write**
-   permission. This is `GH_DISPATCH_TOKEN`; it is only used to start the refresh workflow.
-3. The `Keep Supabase active` workflow runs a one-line query twice a week, so the free database isn't paused for
-   inactivity. Run it once from the **Actions** tab to confirm the secret works.
-
-### Vercel
-
-1. Import the repository. Keep **Root Directory** as `./` and set **Framework Preset** to **Other**, so
-   `vercel.json` defines the function.
-2. Add these environment variables, then redeploy: `DATABASE_URL`, `ILLINOIS_CHAT_API_KEY`, `ILLINOIS_CHAT_COURSE`,
-   `ADMIN_PASSWORD`, `SESSION_SECRET`, `GITHUB_REPO`, and `GH_DISPATCH_TOKEN`. Generate the session secret with:
-
-   ```bash
-   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
-   ```
-
-3. Open `/health`, then `/admin`, and run **Check for changes** on a site to confirm that jobs reach GitHub Actions.
-4. Set the deployment URL as `FIELDSCOUT_DEFAULT_BACKEND` in `extension/config.js` and in `host_permissions` in
-   `extension/manifest.json`.
-
-### Free tier limits
-
-| Service | Limits that matter here |
-|---|---|
-| Vercel Hobby | 300 s per request, 4 active CPU-hours and 1M requests per month. A new instance downloads the model and loads indexes, which takes a few seconds; the popup retries while the server starts. |
-| GitHub Actions | Unlimited for public repositories; 2,000 minutes per month for private ones. Scheduled workflows are turned off after 60 days without commits. Re-enable the keep-alive from the **Actions** tab if that happens. |
-| Supabase | 500 MB database (the four sites use about 21 MB). Projects pause after a week without activity, which the keep-alive workflow prevents. |
-
-## API
-
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/help` | Returns help for one form field. |
-| `GET` | `/sites` | Lists enabled sites and whether each one is indexed. |
-| `GET` | `/health` | Returns `{"status": "ok"}`. |
-| `GET` | `/privacy` | Shows the extension's privacy policy. |
-| `GET` | `/demo/` | Shows saved forms with the extension's content script loaded. |
-| | `/admin/` | Opens the admin interface (password protected). |
-
-`POST /help` request:
-
-```json
-{
-  "hostname": "github.com",
-  "page_url": "https://github.com/settings/tokens/new",
-  "field": {"label": "Expiration", "placeholder": "", "name": "expiration", "id": "", "type": "select",
-            "describedby": "", "section": "", "page_title": "New fine-grained personal access token"},
-  "use_llm": true
-}
-```
-
-Response:
-
-```json
-{
-  "found": true,
-  "mode": "llm",
-  "site": "github",
-  "summary": "Enter a date when the token should expire. ...",
-  "format_hint": "Selectable duration",
-  "example": "45 days",
-  "sources": [{"title": "Managing your personal access tokens", "heading": "Creating a fine-grained personal access token", "url": "https://docs.github.com/..."}]
-}
-```
-
-`mode` is `llm`, `extractive` (excerpts only), or `none`. The extension sends `page_url` without its query string or
-fragment. Requests over the rate limit return `429` with a `Retry-After` header.
+At the bottom of the site's page, under **Danger zone**, type the site's key and click **Delete site**. This removes
+the site, its index, and its saved answers.
 
 ## Evaluation
 
 The evaluation uses 87 fields from saved copies of 10 real forms (`eval/fixtures/`) and runs without manual labeling.
-Answers are written by `ILLINOIS_CHAT_MODEL` and graded by `EVAL_MODEL`, a different model family, so the system
-doesn't grade its own output. A second model also grades the answers, which shows how consistent the grading is.
+Answers are written by one model (`qwen3:32b`) and graded by a model from a different family (`gpt-oss:120b`), so the
+system doesn't grade its own output. A third model (`llama4:16x17b`) also grades the answers, which shows how
+consistent the grading is.
 
-| Step | Command | Output |
-|---|---|---|
-| Extract fields | `.venv/bin/python eval/extract_fields.py` | `eval/fields.jsonl` |
-| Label relevance | `.venv/bin/python eval/label_tool.py label` | `eval/labels.jsonl` |
-| Retrieval metrics | `.venv/bin/python eval/run_retrieval_eval.py --tune` | P@k, R@k, MRR, threshold accuracy |
-| Answer quality | `.venv/bin/python eval/run_judge_eval.py --second-judge llama4:16x17b` | Faithfulness, claim support, judge agreement |
-| Report | `.venv/bin/python eval/report.py` | `eval/results/REPORT.md` |
+The evaluation measures two things:
 
-`label_tool.py` collects the top results from every search method and asks the evaluation model whether each one is
-relevant to the field. `--relabel` labels everything again. Use `--model` or `--judge-model` to change models for one run. Only models enabled for the
-Illinois Chat project can be used.
+- **Search quality:** whether the right documentation section is ranked near the top for each field, and whether
+  fields without documentation are correctly reported as "Not documented".
+- **Answer quality:** whether each claim in an answer is supported by the passages it cites.
 
-Notes:
+`pypi/register.html` and `gitlab/sign_up.html` are saved copies of the live pages. The other forms require signing in,
+so they were rebuilt from the fields on the live forms. A comment at the top of each one says so.
 
-- `pypi/register.html` and `gitlab/sign_up.html` are saved copies of the live pages. The other forms require signing
-  in, so they were rebuilt from the fields on the live forms. A comment at the top of each one says so.
-- The labeler and judge send their own instructions, so the project's default system prompt doesn't affect them.
-- If files are ever uploaded to the Illinois Chat project, its citations can appear in answers. `explain.clean_text`
-  removes them.
+Instructions for running the evaluation are in [CONTRIBUTING.md](CONTRIBUTING.md#running-the-evaluation).
 
 ## Results
 
@@ -376,55 +273,7 @@ from people, and 8 of the 10 forms were rebuilt from the live pages because thos
   fields on each site.
 - **Browser support.** Package the extension for Firefox and Safari.
 
-## Development
+## Contributing
 
-Run the tests:
-
-```bash
-cd backend && ../.venv/bin/python -m pytest -q
-```
-
-The refresh tests use a fake documentation site built with `httpx.MockTransport`. To also run the Postgres tests, set
-`TEST_DATABASE_URL` to a database that can be wiped.
-
-The extension can be tested without the real backend:
-
-```bash
-python3 extension/mock_server.py
-```
-
-See [extension/README.md](extension/README.md) for details.
-
-To build a zip of the extension containing only its runtime files:
-
-```bash
-python3 deploy/package_extension.py
-```
-
-### CLI
-
-`backend/cli.py` provides these commands:
-
-| Command | Description |
-|---|---|
-| `sites` | List configured sites. |
-| `check <site>`, `refresh <site>`, `rebuild <site>` | Run a job, as in the admin interface. |
-| `query <site> <label>` | Show search results for a field label. Add `--explain` to also get the LLM answer. |
-| `run-job <id>` | Run a queued job (used by GitHub Actions). |
-| `init-db`, `migrate-to-db`, `ping-db` | Create the Postgres tables, copy local file data into Postgres, or check the database connection. |
-
-## Project layout
-
-```
-backend/app/          FastAPI app: crawl, extract, chunk, index, retrieve, explain, llm, refresh, admin, ratelimit
-backend/app/store/    Storage interface with file (data/) and Postgres implementations, schema.sql
-backend/app/templates/ Admin and public pages
-backend/cli.py        Command-line interface
-backend/tests/        Test suite
-extension/            Chrome extension (Manifest V3), mock server, test page
-eval/                 Fixtures, field extraction, labeling, evaluation, report
-api/, vercel.json     Vercel entry point and function settings
-.github/workflows/    Refresh job and Supabase keep-alive workflows
-deploy/               Extension packaging script, icon generator
-docs/                 README diagrams and the script that generates them
-```
+Instructions for running FieldScout locally, configuring and deploying the server, running the tests and the
+evaluation, and an overview of the code are in [CONTRIBUTING.md](CONTRIBUTING.md).
