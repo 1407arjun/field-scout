@@ -149,7 +149,7 @@ size limit. Both produce the same vectors.
 
 ### Free tier limits
 
-| Service | Limits that matter here |
+| Service | Limits |
 |---|---|
 | Vercel Hobby | 300 s per request, 4 active CPU-hours and 1M requests per month. A new instance downloads the model and loads indexes, which takes a few seconds; the popup retries while the server starts. |
 | GitHub Actions | Unlimited for public repositories; 2,000 minutes per month for private ones. Scheduled workflows are turned off after 60 days without commits. Re-enable the keep-alive from the **Actions** tab if that happens. |

@@ -3,7 +3,7 @@
 {% block title %}Add site · FieldScout admin{% endblock %}
 {% block content %}
 <div class="crumbs"><a href="/admin/">Sites</a> / New</div>
-<div class="page-head"><div><h1>Add site</h1><p class="sub">Point FieldScout at a website's documentation. After saving, run a refresh to crawl and index it.</p></div></div>
+<div class="page-head"><div><h1>Add site</h1><p class="sub">Add a website and the documentation that FieldScout should index. After saving, run a refresh to crawl and index it.</p></div></div>
 {% if errors %}<div class="flash error" role="alert">Fix the following and save again:<ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 <form method="post" action="/admin/sites" class="card">
   {{ site_fields(form, True, defaults) }}

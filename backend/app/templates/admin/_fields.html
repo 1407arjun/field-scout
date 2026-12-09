@@ -5,7 +5,7 @@
     <div class="field">
       <label for="f-key">Key</label>
       <input id="f-key" name="key" value="{{ form.key }}" required pattern="[a-z0-9][a-z0-9_-]{1,31}" placeholder="github" style="max-width:240px">
-      <p class="note">Lowercase ID used in URLs and the API, e.g. <code>github</code>. It can't be changed later.</p>
+      <p class="note">Lowercase ID used in URLs and the API, for example <code>github</code>. It can't be changed later.</p>
     </div>
     {% endif %}
     <div class="field">
@@ -55,7 +55,7 @@
     <details class="disclosure"{% if form.min_bm25 or form.min_label_coverage or form.min_cosine %} open{% endif %}>
       <summary>Answer thresholds <span class="note">Advanced</span></summary>
       <div class="disclosure-body">
-        <p class="muted small">FieldScout shows "No documentation found" when the best match scores below these values. Leave a field blank to use the default; raise a value to make answers stricter.</p>
+        <p class="muted small">FieldScout shows "Not documented" when the best match scores below these values. Leave a field blank to use the default; raise a value to make answers stricter.</p>
         <div class="grid">
           <div class="field"><label for="f-bm25">Minimum BM25 score</label>
             <input id="f-bm25" name="min_bm25" value="{{ form.min_bm25 }}" placeholder="{{ defaults.min_bm25 }}" inputmode="decimal"><p class="note"><code>min_bm25</code></p></div>

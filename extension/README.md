@@ -18,7 +18,7 @@ it when `mock_server.py` is imported.
 
 ## Files
 
-| File | Purpose |
+| File | Description |
 |---|---|
 | `manifest.json` | Content script on all sites, `storage` permission, and host access to the hosted server only. `localhost`, `127.0.0.1`, and other `https://` servers are optional permissions, requested from the options page. |
 | `config.js` | Default server URL (`FIELDSCOUT_DEFAULT_BACKEND`). Must match `host_permissions` in the manifest. |
@@ -36,7 +36,7 @@ python3 extension/mock_server.py
 
 Open <http://localhost:8000/test/>, focus a field, and click **?**. The mock chooses a response from the field's label:
 
-| Field | Expected popup |
+| Field | Expected result |
 |---|---|
 | Repository name | **From the docs** label, with a format, an example, and three sources. The response also contains a `<b>` tag and a `javascript:` URL; both must appear as plain text. |
 | Description (excerpt mode) | **Excerpts** label (`extractive` mode). |

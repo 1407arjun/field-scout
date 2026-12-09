@@ -12,7 +12,7 @@ guessing.
 - **Shared server:** one server indexes each site once and saves answers for all users. An admin interface is used to
   add sites and refresh their documentation.
 - **Automatic evaluation:** search quality and answer accuracy are measured by scripts and a second language model,
-  so no one has to label results by hand.
+  without manual labeling.
 
 The list of supported websites is on the [FieldScout server's home page](https://field-scout-api.vercel.app/). More
 sites can be added from the admin interface.
@@ -40,7 +40,7 @@ own document search; FieldScout finds the documentation itself and passes it in.
 
 The Illinois Chat project (Illinois Chat calls a project a "course") has the following settings:
 
-| Setting | Value | Purpose |
+| Setting | Value | Description |
 |---|---|---|
 | Project name | `field-scout` | Every request names the project. Set as `ILLINOIS_CHAT_COURSE`. |
 | API key | Created in the project's settings | Lets the FieldScout server make requests. Stored only in `.env` and as a server secret. |
@@ -104,9 +104,9 @@ The extension connects to the hosted FieldScout server by default, so no other s
 2. Click **?**, or press <kbd>Alt</kbd>+<kbd>/</kbd>. A popup opens next to the field.
 3. Read the explanation. Links at the bottom open the documentation sections the answer was based on.
 
-The label at the top of the popup shows what kind of answer it is:
+The label at the top of the popup indicates the type of answer:
 
-| Label | Meaning |
+| Label | Description |
 |---|---|
 | **From the docs** | A summary written from the site's documentation, with the expected format and an example when the documentation gives one. |
 | **Excerpts** | The most relevant passages from the documentation, shown when a summary couldn't be written. |
@@ -121,12 +121,13 @@ Press <kbd>Esc</kbd> or click outside the popup to close it.
 
 ### Options
 
-Click the FieldScout icon in Chrome's toolbar to open the options page. From there you can:
+Click the FieldScout icon in Chrome's toolbar to open the options page. It has the following settings:
 
-- turn FieldScout off everywhere with **Show help on form fields**;
-- turn it off for specific websites under **Turned off on these sites**;
-- change the **Server URL**, for example to use a local server during development, and check it with
-  **Test connection**.
+| Setting | Description |
+|---|---|
+| **Show help on form fields** | Turns FieldScout on or off on all websites. |
+| **Turned off on these sites** | Websites where FieldScout is turned off. |
+| **Server URL** | The FieldScout server the extension connects to. **Test connection** checks that it can be reached. |
 
 ### Privacy
 
@@ -170,9 +171,9 @@ The **Sites** page shows how recently each site was refreshed: **Fresh** (within
 **Stale** (more than 45 days). It also shows **Settings changed** when a site's settings were edited after its last
 refresh, and the number of changed pages found by the last check.
 
-Each site's page has three buttons, and each one starts a job:
+Each site's page has buttons for the following jobs:
 
-| Job | What it does |
+| Job | Description |
 |---|---|
 | **Check for changes** | Asks the website whether each stored page has changed and compares the page text with the saved copy. Reports how many pages changed, are new, or were removed. The index isn't modified. |
 | **Refresh** | Crawls the site again and re-indexes only new and changed pages. Pages that no longer exist or are now outside the crawl rules are removed. Saved answers for the site are cleared. If no page can be fetched, the job fails and the existing index is kept. |
@@ -193,7 +194,7 @@ Answers are written by one model (`qwen3:32b`) and graded by a model from a diff
 system doesn't grade its own output. A third model (`llama4:16x17b`) also grades the answers, which shows how
 consistent the grading is.
 
-The evaluation measures two things:
+The evaluation measures the following:
 
 - **Search quality:** whether the right documentation section is ranked near the top for each field, and whether
   fields without documentation are correctly reported as "Not documented".
@@ -232,7 +233,7 @@ of the fields and doesn't cover the other 14. Full numbers are in [eval/results/
 
 `qwen3:32b` wrote 75 answers, and `gpt-oss:120b` graded each one against the passages it cited.
 
-| Measure | Result |
+| Metric | Value |
 |---|---|
 | Average faithfulness score (1–5) | 4.37 |
 | Individual claims supported by the cited passages | 88.7% |
