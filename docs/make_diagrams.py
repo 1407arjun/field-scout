@@ -44,9 +44,10 @@ def box(x, y, w, h, title, lines, step=None, fill=BG, stroke=LINE, title_color=I
     return out
 
 
-def arrow(x1, y1, x2, y2, label=None, lx=None, ly=None, dashed=False, anchor="middle"):
+def arrow(x1, y1, x2, y2, label=None, lx=None, ly=None, dashed=False, anchor="middle", both=False):
     dash = ' stroke-dasharray="5 4"' if dashed else ""
-    out = (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{MUTED}" stroke-width="1.6"{dash} '
+    start = ' marker-start="url(#arrow)"' if both else ""
+    out = (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{MUTED}" stroke-width="1.6"{dash}{start} '
            f'marker-end="url(#arrow)"/>\n')
     if label:
         out += text(lx if lx is not None else (x1 + x2) / 2, ly if ly is not None else (y1 + y2) / 2 - 8,
@@ -54,9 +55,10 @@ def arrow(x1, y1, x2, y2, label=None, lx=None, ly=None, dashed=False, anchor="mi
     return out
 
 
-def path(d, label=None, lx=0, ly=0, dashed=False, anchor="middle"):
+def path(d, label=None, lx=0, ly=0, dashed=False, anchor="middle", both=False):
     dash = ' stroke-dasharray="5 4"' if dashed else ""
-    out = f'<path d="{d}" fill="none" stroke="{MUTED}" stroke-width="1.6"{dash} marker-end="url(#arrow)"/>\n'
+    start = ' marker-start="url(#arrow)"' if both else ""
+    out = f'<path d="{d}" fill="none" stroke="{MUTED}" stroke-width="1.6"{dash}{start} marker-end="url(#arrow)"/>\n'
     if label:
         out += text(lx, ly, label if isinstance(label, list) else [label], size=12, anchor=anchor)
     return out
@@ -131,12 +133,17 @@ def architecture():
     b += box(rx, low, rw, 110, "Supabase", ["Stores sites, documentation", "sections, saved answers, and", "refresh history."])
     b += box(cx, 456, cw, 110, "GitHub Actions", ["Runs crawls that take too", "long for Vercel, and keeps", "Supabase active."])
     ty, ly_ = top + 55, low + 55
-    b += arrow(lx + lw, ty, cx - 2, ty, "help request", lx=(lx + lw + cx) / 2, ly=ty - 10)
-    b += arrow(lx + lw, ly_, cx - 2, ly_, "admin actions", lx=(lx + lw + cx) / 2, ly=ly_ - 10)
-    b += arrow(cx + cw, ty, rx - 2, ty, ["passages", "and answers"], lx=(cx + cw + rx) / 2, ly=ty - 27)
-    b += arrow(cx + cw, ly_, rx - 2, ly_, "data", lx=(cx + cw + rx) / 2, ly=ly_ - 10)
-    b += arrow(cx + cw / 2, low + 110, cx + cw / 2, 454, "refresh jobs", lx=cx + cw / 2 + 10, ly=low + 140, anchor="start")
-    b += path(f"M{cx + cw},{511} L{rx + rw / 2},{511} L{rx + rw / 2},{low + 113}", "job results", lx=(cx + cw + rx + rw / 2) / 2, ly=501)
+    m1, m2 = (lx + lw + cx) / 2, (cx + cw + rx) / 2
+    b += arrow(lx + lw + 2, ty, cx - 2, ty, "help request", lx=m1, ly=ty - 10, both=True)
+    b += text(m1, ty + 22, ["answer"], size=12, anchor="middle")
+    b += arrow(lx + lw + 2, ly_, cx - 2, ly_, "sites and jobs", lx=m1, ly=ly_ - 10, both=True)
+    b += text(m1, ly_ + 22, ["admin pages"], size=12, anchor="middle")
+    b += arrow(cx + cw + 2, ty, rx - 2, ty, "field and passages", lx=m2, ly=ty - 10, both=True)
+    b += text(m2, ty + 22, ["answer"], size=12, anchor="middle")
+    b += arrow(cx + cw + 2, ly_, rx - 2, ly_, "reads and writes", lx=m2, ly=ly_ - 10, both=True)
+    b += arrow(cx + cw / 2, low + 110, cx + cw / 2, 454, "starts refresh jobs", lx=cx + cw / 2 + 10, ly=low + 140, anchor="start")
+    b += path(f"M{cx + cw + 2},{511} L{rx + rw / 2},{511} L{rx + rw / 2},{low + 113}", "reads sites, writes results",
+              lx=(cx + cw + rx + rw / 2) / 2, ly=501, both=True)
     return svg(W, H, b, "FieldScout components: Chrome extension, Vercel, Illinois Chat, Supabase and GitHub Actions")
 
 

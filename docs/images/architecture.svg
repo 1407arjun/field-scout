@@ -21,16 +21,19 @@
 <rect x="386" y="456" width="250" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.2"/>
 <text x="402" y="486" font-size="14.5" fill="#1f2328" font-weight="600" text-anchor="start"><tspan x="402" dy="0">GitHub Actions</tspan></text>
 <text x="402" y="512" font-size="13" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="402" dy="0">Runs crawls that take too</tspan><tspan x="402" dy="18">long for Vercel, and keeps</tspan><tspan x="402" dy="18">Supabase active.</tspan></text>
-<line x1="256" y1="159" x2="384" y2="159" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
+<line x1="258" y1="159" x2="384" y2="159" stroke="#59636e" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
 <text x="321.0" y="149" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="321.0" dy="0">help request</tspan></text>
-<line x1="256" y1="355" x2="384" y2="355" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="321.0" y="345" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="321.0" dy="0">admin actions</tspan></text>
-<line x1="636" y1="159" x2="764" y2="159" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="701.0" y="132" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="701.0" dy="0">passages</tspan><tspan x="701.0" dy="17">and answers</tspan></text>
-<line x1="636" y1="355" x2="764" y2="355" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="701.0" y="345" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="701.0" dy="0">data</tspan></text>
+<text x="321.0" y="181" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="321.0" dy="0">answer</tspan></text>
+<line x1="258" y1="355" x2="384" y2="355" stroke="#59636e" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="321.0" y="345" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="321.0" dy="0">sites and jobs</tspan></text>
+<text x="321.0" y="377" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="321.0" dy="0">admin pages</tspan></text>
+<line x1="638" y1="159" x2="764" y2="159" stroke="#59636e" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="701.0" y="149" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="701.0" dy="0">field and passages</tspan></text>
+<text x="701.0" y="181" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="701.0" dy="0">answer</tspan></text>
+<line x1="638" y1="355" x2="764" y2="355" stroke="#59636e" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="701.0" y="345" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="701.0" dy="0">reads and writes</tspan></text>
 <line x1="511.0" y1="410" x2="511.0" y2="454" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="521.0" y="440" font-size="12" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="521.0" dy="0">refresh jobs</tspan></text>
-<path d="M636,511 L886.0,511 L886.0,413" fill="none" stroke="#59636e" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="761.0" y="501" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="761.0" dy="0">job results</tspan></text>
+<text x="521.0" y="440" font-size="12" fill="#59636e" font-weight="400" text-anchor="start"><tspan x="521.0" dy="0">starts refresh jobs</tspan></text>
+<path d="M638,511 L886.0,511 L886.0,413" fill="none" stroke="#59636e" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="761.0" y="501" font-size="12" fill="#59636e" font-weight="400" text-anchor="middle"><tspan x="761.0" dy="0">reads sites, writes results</tspan></text>
 </svg>
