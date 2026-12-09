@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "FieldScout: Documentation-Grounded Form Help",
+  "name": "FieldScout: Documentation-Grounded Contextual Help for Web Forms",
   "version": "0.3.0",
   "description": "Shows help for web form fields, grounded in the site's official documentation.",
   "permissions": [
