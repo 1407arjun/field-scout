@@ -5,18 +5,27 @@ from the backend's `/help` endpoint. That text is grounded in the site's officia
 
 | File | Role |
 |---|---|
-| `config.js` | Default backend URL (`FIELDSCOUT_DEFAULT_BACKEND`). Set it to your Hugging Face Space URL before sharing the extension. |
-| `manifest.json` | MV3 manifest: content script on `<all_urls>`, `storage`, host access to `localhost:8000`, `127.0.0.1:8000`, `*.vercel.app` and `*.hf.space` |
+| `config.js` | Default backend URL (`FIELDSCOUT_DEFAULT_BACKEND`), the hosted Vercel backend. It must match `host_permissions` in the manifest. |
+| `manifest.json` | MV3 manifest: content script on `<all_urls>`, `storage`, host access to the hosted backend only. `localhost`, `127.0.0.1` and other `https://` origins are optional permissions, requested from the options page when the backend URL is changed. |
 | `content.js` | Field detection (focusin delegation, so fields added later work too), context extraction, badge and popup in a Shadow DOM, per-field cache. Styles are inlined in the shadow root. |
 | `background.js` | Service worker that sends `POST /help` and `GET /health` (so HTTPS pages can reach the HTTP localhost backend) |
-| `options.html` / `options.js` | Backend URL, global on/off, list of disabled hostnames, "Test connection" button |
+| `options.html` / `options.js` | Backend URL (asks Chrome for permission to reach a non-default backend), global on/off, list of disabled hostnames, "Test connection" button |
 | `mock_server.py` | Stdlib-only fake backend with canned `/help` responses, plus a test page at `/test/` |
 | `test/` | Test form page and a `chrome.*` shim so `content.js` can run without installing the extension |
 
 ## Load in Chrome
 1. Go to `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and select this `extension/` folder.
-3. Click the toolbar icon (or **Details → Extension options**) to set the backend URL (default `http://localhost:8000`).
+3. It uses the hosted backend by default. To use a local one, open the toolbar icon (or **Details → Extension options**), set
+   `http://localhost:8000`, click **Save**, and allow the permission Chrome asks for.
+
+If Chrome says it can't load a file or folder starting with `_`, delete `extension/__pycache__/` (Python creates it
+if something imports `mock_server.py`).
+
+## Publish to the Chrome Web Store
+`python3 deploy/package_extension.py` builds `dist/fieldscout-extension-<version>.zip` from an allowlist of runtime files.
+The listing text, permission justifications and privacy answers are in `deploy/webstore/LISTING.md`. The privacy policy
+is served by the backend at `/privacy`.
 
 ## Test with the mock backend
 ```bash
@@ -33,7 +42,7 @@ The mock server prints each `field` payload it receives, so you can check what c
 The test page also runs without the extension installed: it loads `content.js` through `test/chrome_shim.js`.
 If the extension is installed, the page uses the extension instead.
 You can run the mock on another port with `python3 extension/mock_server.py 8765`. The shim then uses that same origin.
-The extension itself only has host access to port 8000.
+To use the real extension with it, allow `localhost` from the options page.
 
 With the real backend, run it on port 8000 instead and try github.com/new, GitLab's new project page, PyPI, or Zenodo upload.
 

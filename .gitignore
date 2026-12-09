@@ -7,3 +7,4 @@ eval/results/*.json
 .pytest_cache/
 .DS_Store
 .claude
+dist/

@@ -332,7 +332,8 @@
     const key = cacheKey(field) + (useLlm ? "" : "::fast");
     if (cache.has(key)) return Promise.resolve({ ok: true, data: cache.get(key) });
     if (inflight.has(key)) return inflight.get(key);
-    const payload = { page_url: location.href, hostname: location.hostname, field, use_llm: useLlm };
+    // Origin + path only: query strings and fragments can carry tokens, emails or other personal data.
+    const payload = { page_url: location.origin + location.pathname, hostname: location.hostname, field, use_llm: useLlm };
     const p = sendMessage({ type: "help", payload }).then((res) => {
       inflight.delete(key);
       if (res && res.ok && res.data && typeof res.data === "object") cache.set(key, res.data);

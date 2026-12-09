@@ -59,7 +59,7 @@ Without `DATABASE_URL`, everything is written to `data/` (gitignored): `sites.js
 
 Without `DATABASE_URL` the server uses `data/`. With it, the server uses Postgres. The code is the same either way.
 
-API: `POST /help` with `{hostname, page_url, field: {label, placeholder, name, id, type, describedby, section, page_title}, use_llm?, method?, debug?}`. It returns `{found, mode: llm|extractive|none, site, summary, format_hint, example, sources: [{title, heading, url}]}`. The other endpoints are `GET /health`, `GET /sites`, and the password-protected `/admin`. Over the rate limit, `/help` returns 429 with `Retry-After`.
+API: `POST /help` with `{hostname, page_url, field: {label, placeholder, name, id, type, describedby, section, page_title}, use_llm?, method?, debug?}`. It returns `{found, mode: llm|extractive|none, site, summary, format_hint, example, sources: [{title, heading, url}]}`. The extension sends `page_url` as origin + path only (no query string or fragment). The other endpoints are `GET /health`, `GET /sites`, `GET /privacy` (the extension's privacy policy), and the password-protected `/admin`. Over the rate limit, `/help` returns 429 with `Retry-After`.
 
 ## Admin page and keeping docs fresh
 

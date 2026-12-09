@@ -109,6 +109,65 @@ def health():
     return {"status": "ok"}
 
 
+PRIVACY_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>FieldScout privacy policy</title>
+<link rel="icon" href="/admin/static/favicon.png">
+<style>body{font:16px/1.55 system-ui,-apple-system,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;color:#1b1b1b}
+h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.8rem}code{background:#f2f2f2;padding:0 .25rem;border-radius:3px}</style>
+</head><body>
+<h1>FieldScout privacy policy</h1>
+<p><em>Last updated: December 2026</em></p>
+<p>FieldScout is a browser extension that explains web form fields using the website's official documentation.
+This page describes what the extension and its server (<code>field-scout-api.vercel.app</code>) handle.</p>
+
+<h2>What is sent, and when</h2>
+<p>Nothing is sent while you browse. Only when you open FieldScout's help for a form field (by clicking the
+<strong>?</strong> badge or pressing Alt+/) does the extension send the server:</p>
+<ul>
+<li>the page's address <strong>without</strong> its query string or fragment (for example <code>https://github.com/settings/tokens/new</code>) and its hostname;</li>
+<li>a description of that one field: its visible label, placeholder, <code>name</code> and <code>id</code> attributes, input type,
+helper text, the nearest section heading, and the page title.</li>
+</ul>
+<p>FieldScout <strong>never reads or sends what you type into a field</strong>, and it does not read cookies, passwords,
+browsing history, or other pages.</p>
+
+<h2>How it is used</h2>
+<ul>
+<li>The server searches the documentation it has indexed for that website and returns an explanation with links to the sources.</li>
+<li>For supported websites, the field description and the matching documentation passages are sent to the
+University of Illinois <a href="https://chat.illinois.edu">Illinois Chat</a> API to write a short summary.</li>
+<li>Generated explanations are cached so the next person asking about the same field gets an instant answer. The cache stores the
+explanation keyed by a hash of the website and field description; it does not store the page address or anything identifying you.</li>
+<li>To prevent abuse, the server counts requests per network address for a few minutes. It stores only a salted one-way
+hash of the address, never the address itself, and old counters are deleted within a day.</li>
+<li>The hosting provider (Vercel) keeps standard short-lived request logs (time, path, status, IP address) for operating the service.</li>
+</ul>
+
+<h2>What is stored in your browser</h2>
+<p>Your FieldScout settings (on/off, the backend URL, and websites where you turned it off) are saved with Chrome's
+<code>storage.sync</code>, which Chrome may sync across your signed-in browsers. Answers are kept in memory on the open page only.</p>
+
+<h2>What FieldScout does not do</h2>
+<ul>
+<li>It does not sell or share data with anyone other than the services named above, and does not use it for advertising or profiling.</li>
+<li>It does not collect personally identifiable information, health, financial, authentication, or location data, or your keystrokes.</li>
+<li>It does not use or transfer data for creditworthiness or lending purposes.</li>
+</ul>
+
+<h2>Choices</h2>
+<p>You can turn FieldScout off entirely or for specific websites on its options page, or remove the extension at any time.</p>
+
+<h2>Contact</h2>
+<p>FieldScout was built as a course project for CS 410 (Text Information Systems) at the University of Illinois Urbana-Champaign.
+Questions can be sent through the developer contact on the extension's Chrome Web Store page.</p>
+</body></html>"""
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy():
+    return PRIVACY_HTML
+
+
 @app.get("/sites")
 def sites():
     store = get_store()

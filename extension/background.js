@@ -14,7 +14,7 @@ class BackendError extends Error {
   constructor(message, code) { super(message); this.code = code; }
 }
 
-// A sleeping Hugging Face Space answers with an HTML "starting" page or 502/503 instead of JSON.
+// A cold or restarting server can answer with an HTML page or 502/503/504 instead of JSON.
 async function fetchJson(url, options = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), options.timeout || TIMEOUT_MS);
@@ -39,6 +39,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     try {
       const { backendUrl } = await getSettings();
+      // Only the hosted backend is granted at install; others are granted from the options page.
+      let origin = "";
+      try { origin = new URL(backendUrl).origin; } catch (_) { /* fall through to the fetch error */ }
+      if (origin && !(await chrome.permissions.contains({ origins: [origin + "/*"] }))) {
+        throw new BackendError(`FieldScout isn't allowed to reach ${origin}. Open the extension's options and save the backend URL again.`, "permission");
+      }
       if (msg && msg.type === "help") {
         const data = await fetchJson(`${backendUrl}/help`, {
           method: "POST",
