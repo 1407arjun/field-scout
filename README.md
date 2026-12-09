@@ -29,6 +29,7 @@ sites can be added from the admin interface.
 - [Results](#results)
 - [Future work](#future-work)
 - [Contributing](#contributing)
+- [AI usage disclosure](#ai-usage-disclosure)
 
 ## Illinois Chat
 
@@ -278,3 +279,7 @@ from people, and 8 of the 10 forms were rebuilt from the live pages because thos
 
 Instructions for running FieldScout locally, configuring and deploying the server, running the tests and the
 evaluation, and an overview of the code are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## AI usage disclosure
+
+AI tools were used assist in building parts of the application, tooling and documentation such as the frontend user/admin interface, extension interface, diagrams on the documentation and researching methodologies.
