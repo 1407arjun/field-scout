@@ -1,207 +1,359 @@
-# FieldScout: Documentation-Grounded Contextual Help for Web Forms
+# FieldScout
 
-CS410 course project. A Chrome extension shows a small help popup next to a web form field. The help comes from the website's **own documentation**: we crawl it, index it, and retrieve the right passage with BM25 plus semantic search. An LLM then writes a short explanation that cites **only** those passages. When nothing relevant is found, the popup says *No documentation found* instead of guessing.
+FieldScout is a Chrome extension that explains web form fields using the website's own documentation. Focus a field,
+click the **?** button, and a popup shows a short explanation, the expected format, an example, and links to the
+documentation sections it was written from. If the documentation doesn't cover the field, the popup says so instead of
+guessing.
 
-```
- ┌──────────── Chrome extension (extension/) ────────────┐        ┌──────────── Backend (backend/) ─────────────┐
- │ content.js: detect field → extract context            │  POST  │ api.py   /help                              │
- │   label, placeholder, name/id, aria-describedby,      │ ─────▶ │ retrieve.py  query = label×2 + helper +     │
- │   fieldset legend / section heading, page title       │  /help │   name tokens + section + page title        │
- │ "?" badge → popup (Shadow DOM)                        │        │   BM25 ⊕ MiniLM (linear fusion)             │
- │   spinner (fast lookup: instant "not found")          │ ◀───── │   "not found" gate (score thresholds)       │
- │   then LLM summary + format + example + sources       │  JSON  │ explain.py  grounded prompt → Illinois Chat │
- └───────────────────────────────────────────────────────┘        │   (qwen3:32b), citation check, fallbacks    │
-                                                                  └──────────────▲──────────────────────────────┘
-                                         crawl.py → extract.py → chunk.py → index.py (data/<site>/chunks.jsonl, embeddings.npy)
-```
+FieldScout was built for CS 410 (Text Information Systems) at the University of Illinois Urbana-Champaign.
 
-Supported demo sites: **GitHub** (docs.github.com), **GitLab** (docs.gitlab.com), **PyPI** (pypi.org/help, docs.pypi.org), and **Zenodo** (help.zenodo.org). You can add a site by giving it an entry in [backend/app/sites.yaml](backend/app/sites.yaml).
+- **Retrieval:** hybrid BM25 and MiniLM search over crawled documentation, with a threshold that decides whether
+  anything relevant was found.
+- **Grounded answers:** an LLM (through the Illinois Chat API) writes the explanation from the retrieved passages only,
+  and every answer must cite them.
+- **Shared server:** one backend indexes each site once and caches answers for all users. It includes an admin
+  interface for adding sites and refreshing their documentation.
+- **Automatic evaluation:** retrieval metrics and LLM-as-a-judge faithfulness scores, with no manual labeling.
 
-## Setup
+Supported sites: GitHub, GitLab, PyPI, and Zenodo. Sites can be added from the admin interface.
 
-Requires Python 3.9+ and Google Chrome.
+## Contents
 
-```bash
-python3 -m venv .venv
-```
+- [How it works](#how-it-works)
+- [Quickstart](#quickstart)
+- [Configuration](#configuration)
+- [Admin interface](#admin-interface)
+- [Deployment](#deployment)
+- [API](#api)
+- [Evaluation](#evaluation)
+- [Development](#development)
+- [Project layout](#project-layout)
 
-```bash
-.venv/bin/pip install -r backend/requirements.txt
-```
-
-```bash
-cp .env.example .env   # then set ILLINOIS_CHAT_API_KEY (and ILLINOIS_CHAT_COURSE)
-```
-
-Semantic search downloads the MiniLM ONNX model (90 MB, pinned and checksum-verified) to `~/.cache/fieldscout-models` on
-first use. Without `onnxruntime`, retrieval falls back to BM25 only.
-
-## Build the indexes
-
-```bash
-cd backend
-../.venv/bin/python cli.py rebuild github    # polite crawl (robots.txt, 0.5 s delay, allow-list) + chunk + BM25/embeddings
-../.venv/bin/python cli.py query github "Repository name" --page-title "Create a New Repository" --explain
-```
-
-Repeat for `gitlab`, `pypi`, and `zenodo`, or use the admin page described below. Crawling all four takes about 5 minutes.
-Without `DATABASE_URL`, everything is written to `data/` (gitignored): `sites.json` (seeded once from
-`backend/app/sites.yaml`), `<site>/pages.json`, `chunks.jsonl`, and `embeddings.npy`.
-
-## Run
-
-```bash
-.venv/bin/uvicorn app.api:app --app-dir backend --port 8000
-```
-
-- **Extension:** open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and choose `extension/`. Then focus a field on github.com/new, gitlab.com/projects/new, pypi.org, or zenodo.org/uploads/new and click **?** (or press Alt+/).
-- **No-login demo:** open <http://localhost:8000/demo/>. It serves the saved form pages from `eval/fixtures/` with the content script injected, so you don't need to install the extension or sign in.
-
-Without `DATABASE_URL` the server uses `data/`. With it, the server uses Postgres. The code is the same either way.
-
-API: `POST /help` with `{hostname, page_url, field: {label, placeholder, name, id, type, describedby, section, page_title}, use_llm?, method?, debug?}`. It returns `{found, mode: llm|extractive|none, site, summary, format_hint, example, sources: [{title, heading, url}]}`. The extension sends `page_url` as origin + path only (no query string or fragment). The other endpoints are `GET /health`, `GET /sites`, `GET /privacy` (the extension's privacy policy), and the password-protected `/admin`. Over the rate limit, `/help` returns 429 with `Retry-After`.
-
-## Admin page and keeping docs fresh
-
-Set `ADMIN_PASSWORD` (and `SESSION_SECRET` so logins survive restarts), start the server, and open <http://localhost:8000/admin>.
-
-- **Sites:** add, edit, enable/disable, or delete a site: name, form domains, seed URLs, allow prefixes, deny patterns, max pages,
-  and optional gate thresholds. **Preview scope** fetches only the seed pages and lists which links would be followed or skipped,
-  so you can tune allow/deny before crawling. **Export/Import** downloads or uploads all site configs as YAML.
-- **Freshness badge:** green *fresh* (refreshed within 14 days), amber *aging* (14–45 days), red *stale* (over 45 days).
-  Two extra badges: *config changed* (settings edited after the last refresh) and *N page changes pending* (found by the last check).
-- **Check for changes** (read-only): makes a conditional GET for every stored page (ETag / If-Modified-Since, so unchanged
-  pages cost a 304) and compares a hash of the extracted text with the stored one. It also scans for in-scope links that
-  aren't indexed yet. It reports changed / new / removed URLs and doesn't touch the index.
-- **Refresh** (incremental): crawls again with conditional requests. Unchanged pages keep their chunks and embeddings. Only
-  changed and new pages are re-chunked and re-embedded. Pages that return 404/410, fall out of scope, or are no longer linked
-  are dropped. The update is written in one step, then the site's `index_version` goes up, which invalidates cached answers.
-  If nothing can be fetched, the job fails and the old index stays.
-- **Full rebuild:** re-downloads and re-indexes everything. Use it after changing extraction or chunking code.
-- **Test a field:** type a label and see the top passages, the gate decision, and (optionally) the LLM answer.
-
-Refreshes run only when an admin clicks a button; nothing runs on a schedule. The same jobs are available from the CLI:
-`cli.py check|refresh|rebuild <site>`.
-
-## Shared cloud deployment (Vercel + Supabase + GitHub Actions, free tiers)
-
-Every extension user talks to one backend, so each site is crawled and indexed once and LLM answers are cached for everyone.
+## How it works
 
 ```
-extension (many users) ── HTTPS ──▶ Vercel: FastAPI as one Python function (/help rate-limited, /admin password)
-                                       │  admin Check / Refresh / Rebuild ──▶ GitHub Actions: cli.py run-job <id>
-                                       ▼                                          │
-                                    Supabase Postgres: sites, pages, chunks + embeddings, refresh_jobs,
-                                                       help_cache, rate_limits  ◀─┘
+ Chrome extension (extension/)                          Backend (backend/)
+ ┌───────────────────────────────────────┐   POST    ┌──────────────────────────────────────────────┐
+ │ content.js: detect the focused field, │  /help    │ retrieve.py: query from label, helper text,  │
+ │ read its label, placeholder, name/id, │ ────────▶ │ name, section and page title; BM25 + MiniLM   │
+ │ helper text, section and page title   │           │ fusion; "no documentation" threshold          │
+ │ popup: summary, format, example,      │ ◀──────── │ explain.py: grounded prompt to Illinois Chat, │
+ │ sources                               │   JSON    │ citation check, extractive fallback           │
+ └───────────────────────────────────────┘           └──────────────────────▲───────────────────────┘
+                                   crawl.py → extract.py → chunk.py → index.py (BM25 + embeddings)
 ```
 
-Why it's split this way: a Vercel function stops when it responds and runs at most 300 s on the free plan, but a
-refresh crawls for minutes. So the admin page records the job in Postgres and starts the `Refresh job` workflow,
-which runs the existing refresh code with no time limit and writes progress back to the database; the admin page
-shows it as usual. Semantic search uses the same MiniLM model through ONNX Runtime instead of torch, which keeps
-the function under Vercel's 500 MB bundle limit; its vectors match the stored ones exactly.
+1. **Indexing.** For each site, the crawler fetches documentation pages within a configured URL scope. It respects
+   robots.txt and waits 0.5 s between requests. Pages are split into chunks by heading and indexed with BM25 and
+   [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) embeddings.
+2. **Retrieval.** The extension sends a description of the field, never its value. The server builds a query from it
+   and ranks chunks with a weighted fusion of BM25 and cosine scores. If the best match is weak on both, the server
+   returns "not found" without calling the LLM.
+3. **Explanation.** The LLM receives only the numbered passages and must return JSON with citations. Answers that cite
+   no valid passage are replaced with extractive excerpts. If the LLM is unavailable, the popup shows the top excerpts
+   with links.
 
-1. **Supabase:** create a project. Under *Connect*, copy the **Transaction pooler** URI (port 6543, IPv4-compatible)
-   with your database password filled in. This is `DATABASE_URL` everywhere below.
-2. **Create the tables and copy the existing indexes** from your laptop. This doesn't re-crawl, so chunk ids and eval labels stay valid:
+The popup runs a fast retrieval-only request alongside the LLM request, so "not found" appears immediately. An
+uncached LLM answer takes about 10–30 s; cached answers return instantly.
+
+## Quickstart
+
+Requirements: Python 3.9 or later, Google Chrome, and an [Illinois Chat](https://chat.illinois.edu) API key.
+
+1. Create a virtual environment and install the dependencies:
+
    ```bash
-   cd backend && export DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres'
+   python3 -m venv .venv
    ```
+
+   ```bash
+   .venv/bin/python -m pip install -r backend/requirements.txt
+   ```
+
+2. Create `.env` from the example and set `ILLINOIS_CHAT_API_KEY`:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Build an index. A site takes 1–2 minutes to crawl:
+
+   ```bash
+   cd backend && ../.venv/bin/python cli.py rebuild github
+   ```
+
+   Repeat for `gitlab`, `pypi`, and `zenodo` as needed. Without `DATABASE_URL`, indexes are written to `data/`.
+   The first build downloads the MiniLM ONNX model (90 MB, pinned to a revision and checksum-verified) to
+   `~/.cache/fieldscout-models`.
+
+4. Start the server from the repository root:
+
+   ```bash
+   .venv/bin/python -m uvicorn app.api:app --app-dir backend --port 8000
+   ```
+
+5. Load the extension: open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the
+   `extension/` folder. The extension uses the hosted server by default. To use your local one, open FieldScout's
+   options, set the server URL to `http://localhost:8000`, and allow the permission Chrome asks for.
+
+6. Open a supported form, such as `github.com/new`, focus a field, and click **?** (or press <kbd>Alt</kbd>+<kbd>/</kbd>).
+
+To try FieldScout without the extension or signing in to each site, open <http://localhost:8000/demo/>. It serves
+saved copies of the evaluation forms with the content script loaded.
+
+Query the index directly from the command line:
+
+```bash
+cd backend && ../.venv/bin/python cli.py query github "Repository name" --page-title "Create a new repository" --explain
+```
+
+## Configuration
+
+Settings are read from environment variables and from `.env` in the repository root.
+
+| Variable | Default | Description |
+|---|---|---|
+| `ILLINOIS_CHAT_API_KEY` | | API key for Illinois Chat. Required for LLM answers. |
+| `ILLINOIS_CHAT_COURSE` | | Illinois Chat course name, e.g. `field-scout`. |
+| `ILLINOIS_CHAT_MODEL` | `qwen3:32b` | Model that writes answers. |
+| `EVAL_MODEL` | `gpt-oss:120b` | Model used for evaluation labels and judging. |
+| `LLM_TIMEOUT_S` | `60` | Timeout for one LLM request, in seconds. |
+| `MAX_CONCURRENT_LLM` | `4` | Concurrent LLM requests per server instance. |
+| `DATABASE_URL` | | Postgres connection string. When unset, data is stored in files under `data/`. |
+| `ADMIN_PASSWORD` | | Password for `/admin`. The admin interface is turned off when unset. |
+| `SESSION_SECRET` | | Key that signs admin sessions. Use a long random string. |
+| `SECURE_COOKIES` | `1` on Vercel, else `0` | Mark the admin session cookie `Secure`. |
+| `RATE_LIMIT_LLM_N`, `RATE_LIMIT_LLM_WINDOW` | `20`, `600` | Uncached LLM answers allowed per client IP per window (seconds). |
+| `RATE_LIMIT_FAST_N`, `RATE_LIMIT_FAST_WINDOW` | `120`, `60` | Retrieval-only requests allowed per client IP per window. |
+| `PROXY_HOPS` | `1` | Trusted proxies in front of the server, used to read the client IP from `X-Forwarded-For`. |
+| `JOB_RUNNER` | `github` on Vercel, else `thread` | Where refresh jobs run: a background thread, or a GitHub Actions workflow. |
+| `GITHUB_REPO`, `GH_DISPATCH_TOKEN` | | Repository (`owner/name`) and token used to start refresh workflows when `JOB_RUNNER=github`. |
+| `JOB_STALE_MINUTES` | `120` | A job with no result after this long is marked failed. |
+| `EMBED_BACKEND` | `onnx` | `onnx`, or `sentence-transformers` to use the PyTorch pipeline. |
+| `EMBED_CACHE_DIR` | `~/.cache/fieldscout-models` | Where the ONNX model is stored (`/tmp` on Vercel). |
+| `FORMHELP_DATA_DIR` | `data/` | Data directory for the file store. |
+
+Cached answers don't count toward the rate limits. With Postgres, the limits are shared by all server instances. The
+`rate_limits` table stores a salted hash of each client IP, not the address.
+
+## Admin interface
+
+Set `ADMIN_PASSWORD` and `SESSION_SECRET`, start the server, and open <http://localhost:8000/admin>.
+
+For each site you can set its form domains, seed URLs, allowed URL prefixes, deny patterns, page limit, and answer
+thresholds. **Preview crawl scope** fetches only the seed pages and lists the links that would be followed or skipped.
+The site list marks each site as **Fresh** (refreshed in the last 14 days), **Aging** (14–45 days), or **Stale**
+(over 45 days).
+
+Each site page has three jobs:
+
+| Job | What it does |
+|---|---|
+| **Check for changes** | Sends a conditional request for every stored page and compares a hash of the extracted text. Reports changed, new, and removed pages without touching the index. |
+| **Refresh** | Crawls again with conditional requests. Re-indexes only changed and new pages, and drops pages that return 404/410 or fall out of scope. Cached answers for the site are invalidated. If nothing can be fetched, the job fails and the existing index stays. |
+| **Rebuild** | Downloads and re-indexes every page. Use after changing extraction or chunking code. |
+
+Jobs only run when started from the admin interface or the CLI (`cli.py check|refresh|rebuild <site>`); nothing runs
+on a schedule.
+
+## Deployment
+
+The hosted setup runs on free tiers of Vercel, Supabase, and GitHub Actions. All extension users share one server,
+so each site is indexed once and answers are cached for everyone.
+
+```
+ extension ── HTTPS ──▶ Vercel: FastAPI as one Python function
+                           │   admin jobs ──▶ GitHub Actions: cli.py run-job <id>
+                           ▼                         │
+                        Supabase Postgres  ◀─────────┘
+                        (sites, pages, chunks, jobs, answer cache, rate limits)
+```
+
+A Vercel function can run for at most 300 seconds, and a crawl can take longer. On Vercel, admin jobs are therefore
+recorded in Postgres and run by the `Refresh job` GitHub Actions workflow, which reports progress back to the
+database. Semantic search runs on ONNX Runtime instead of PyTorch to stay under Vercel's 500 MB function size limit.
+The vectors are identical to the PyTorch ones.
+
+### Supabase
+
+1. Create a project. Under **Connect**, copy the **Transaction pooler** connection string (port 6543) and fill in the
+   database password. This is `DATABASE_URL` in the steps below.
+2. Create the tables and copy your local indexes into the database. This doesn't re-crawl, so chunk IDs and evaluation
+   labels stay valid:
+
+   ```bash
+   cd backend && export DATABASE_URL='postgresql://postgres.<ref>:<password>@<region>.pooler.supabase.com:6543/postgres'
+   ```
+
    ```bash
    ../.venv/bin/python cli.py init-db && ../.venv/bin/python cli.py migrate-to-db
    ```
-   Re-run `init-db` after pulling schema changes; it's safe to repeat.
-3. **GitHub** (this repository):
-   - *Settings → Secrets and variables → Actions*: add the secret `DATABASE_URL`.
-   - Create a fine-grained personal access token limited to this repository with **Actions: Read and write**.
-     It's `GH_DISPATCH_TOKEN` below; it only lets the admin page start workflows.
-   - The `Keep Supabase active` workflow (`.github/workflows/keepalive.yml`) then runs a one-line query twice a week, so
-     the free database doesn't pause when nobody uses the extension. Run it once by hand from the *Actions* tab to check it.
-4. **Vercel:** *Add New → Project*, import this repository, keep the defaults (it reads `vercel.json` and `requirements.txt`).
-   Under *Settings → Environment Variables* add:
-   `DATABASE_URL`, `ILLINOIS_CHAT_API_KEY`, `ILLINOIS_CHAT_COURSE`, `ADMIN_PASSWORD`, `SESSION_SECRET`
-   (a long random string: `python -c "import secrets;print(secrets.token_urlsafe(32))"`), `GITHUB_REPO` (`owner/name`),
-   and `GH_DISPATCH_TOKEN`. Redeploy after adding them.
-5. Check `https://<project>.vercel.app/health`, then `/admin` (run **Check for changes** on one site to test the
-   GitHub Actions path) and `/demo/`.
-6. **Extension:** set the Vercel URL in `extension/config.js` (`FIELDSCOUT_DEFAULT_BACKEND`), reload the extension, and share
-   the `extension/` folder (or a zip of it). Users can still switch backends on the options page.
 
-Settings (env vars): `RATE_LIMIT_LLM_N` / `RATE_LIMIT_LLM_WINDOW` (default 20 LLM answers per 600 s per IP),
-`RATE_LIMIT_FAST_N` / `RATE_LIMIT_FAST_WINDOW` (120 per 60 s), `MAX_CONCURRENT_LLM` (4 per instance), `PROXY_HOPS` (1),
-`JOB_RUNNER` (`github` on Vercel, `thread` elsewhere), `JOB_STALE_MINUTES` (120; a job with no result after this is marked
-failed), `EMBED_BACKEND` (`onnx`, or `sentence-transformers` for the torch pipeline). Cached answers don't count toward
-the rate limit; counts are shared by all instances through the `rate_limits` table and store a salted hash, not the IP.
+   `init-db` is safe to run again after schema changes.
 
-**Free-tier notes:**
-- Vercel Hobby: up to 300 s per request, 2 GB memory, 4 active CPU-hours and 1M requests a month. Time spent waiting for
-  the LLM barely counts toward CPU. A new instance takes a few seconds to start (it downloads the 90 MB model to `/tmp`
-  and loads the site indexes); the popup's "waking up" retry covers that.
-- GitHub Actions: free for public repositories; private ones get 2,000 minutes a month. A full rebuild of one site takes
-  a few minutes. GitHub turns off scheduled workflows in a repository with no commits for 60 days; re-enable the keep-alive
-  from the *Actions* tab if that happens.
-- Supabase: 500 MB database (the four sites use about 21 MB). The keep-alive workflow stops the weekly pause; a paused
-  project can be restored from the Supabase dashboard.
+### GitHub
 
-**Other hosts:** the `Dockerfile` runs the same app in any container host (refresh jobs then run in-process). Hugging Face
-Docker Spaces now need a paid plan; `deploy/push_space.sh` pushes there if you have one.
+1. In the repository settings, under **Secrets and variables → Actions**, add the secret `DATABASE_URL`.
+2. Create a fine-grained personal access token for this repository only, with **Actions: Read and write**
+   permission. This is `GH_DISPATCH_TOKEN`; it is only used to start the refresh workflow.
+3. The `Keep Supabase active` workflow runs a one-line query twice a week, so the free database isn't paused for
+   inactivity. Run it once from the **Actions** tab to confirm the secret works.
 
-## How grounding is enforced
-1. **Retrieval gate:** if the top BM25 score or label-term coverage is weak, *and* the dense similarity is low, the API returns `found=false` and the LLM is never called.
-2. **Prompt:** the LLM gets only the numbered passages and must return JSON with `citations`. It is told to set `found=false` if the passages don't explain the field.
-3. **Validation:** citations must point to passages that were actually sent. An answer with no valid citations is replaced by the extractive passages. Sources shown in the popup are only the cited passages.
-4. **Fallbacks:** if the LLM is unavailable or fails, the popup shows extractive snippets with links (labelled *Doc excerpts*).
+### Vercel
 
-Notes on Illinois Chat:
-- It runs its own retrieval over files uploaded to the course and can splice citations to them into answers. The system prompt tells the model to ignore them, and `explain.clean_text` strips them. Keeping the course empty avoids the problem completely.
-- A cache miss takes about 15–30 s. The popup shows a spinner meanwhile, and says "No documentation found" right away when retrieval finds nothing. LLM answers are cached on disk in `data/help_cache.jsonl`.
+1. Import the repository. Keep **Root Directory** as `./` and set **Framework Preset** to **Other**, so
+   `vercel.json` defines the function.
+2. Add these environment variables, then redeploy: `DATABASE_URL`, `ILLINOIS_CHAT_API_KEY`, `ILLINOIS_CHAT_COURSE`,
+   `ADMIN_PASSWORD`, `SESSION_SECRET`, `GITHUB_REPO`, and `GH_DISPATCH_TOKEN`. Generate the session secret with:
 
-## Evaluation (`eval/`)
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
 
-| Step | Command |
+3. Open `/health`, then `/admin`, and run **Check for changes** on a site to confirm that jobs reach GitHub Actions.
+4. Set the deployment URL as `FIELDSCOUT_DEFAULT_BACKEND` in `extension/config.js` and in `host_permissions` in
+   `extension/manifest.json`.
+
+### Free tier limits
+
+| Service | Limits that matter here |
 |---|---|
-| Extract field contexts from fixtures | `.venv/bin/python eval/extract_fields.py` → `eval/fields.jsonl` (87 fields) |
-| Relevance labels (automatic, LLM) | `.venv/bin/python eval/label_tool.py label` (the eval model judges the pooled top candidates of BM25/dense/hybrid × with/without context; `--relabel` redoes all) |
-| Retrieval quality + coverage | `.venv/bin/python eval/run_retrieval_eval.py --tune` → P@k, R@k, MRR, gate coverage/false-found rate |
-| Explanation accuracy | `.venv/bin/python eval/run_judge_eval.py --second-judge llama4:16x17b` → LLM-as-judge faithfulness, claim support, relevance, and agreement between the two judges |
-| Report | `.venv/bin/python eval/report.py` → `eval/results/REPORT.md` |
+| Vercel Hobby | 300 s per request, 4 active CPU-hours and 1M requests per month. A new instance downloads the model and loads indexes, which takes a few seconds; the popup retries while the server starts. |
+| GitHub Actions | Unlimited for public repositories; 2,000 minutes per month for private ones. Scheduled workflows are turned off after 60 days without commits. Re-enable the keep-alive from the **Actions** tab if that happens. |
+| Supabase | 500 MB database (the four sites use about 21 MB). Projects pause after a week without activity, which the keep-alive workflow prevents. |
 
-Every step is automatic; no manual labeling or review is needed.
+### Other hosts
 
-**Separate models for answering and evaluating.** The popup's answers are written by `ILLINOIS_CHAT_MODEL`
-(default `qwen3:32b`). Relevance labels and the judge use `EVAL_MODEL` (default `gpt-oss:120b`), a different model
-family, so the system isn't grading its own output. `--second-judge` grades the same answers with a third model and
-reports how often the judges agree (agreement rate and Cohen's kappa); this replaces a manual spot-check.
-Override per run with `label_tool.py label --model M` or `run_judge_eval.py --judge-model M`. Only models enabled for the
-course on the uiuc.chat dashboard work. Currently enabled: qwen3:32b, gpt-oss:120b, gpt-oss:20b, gemma3:27b,
-and llama4:16x17b.
+The `Dockerfile` runs the same app on any container host; refresh jobs then run in a background thread. Hugging Face
+Docker Spaces require a paid plan; `deploy/push_space.sh` pushes the app to a Space.
 
-The uiuc.chat course (`ILLINOIS_CHAT_COURSE=field-scout`) has a project-wide system prompt meant for the popup. Every
-call sends its own system message, so the labeler and the judge aren't held to that prompt. Without one, gpt-oss refuses
-non-popup tasks.
+## API
 
-**Fixtures:**
-- `pypi/register.html` and `gitlab/sign_up.html` are real snapshots.
-- The other fixtures are pages that need a login (new repo, tokens, profiles, Zenodo upload). They are *reconstructed* from each live form's field structure and marked that way in an HTML comment at the top. For extra realism, replace them with "Save Page As" snapshots taken while signed in.
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/help` | Help for one form field. |
+| `GET` | `/sites` | Enabled sites and whether each is indexed. |
+| `GET` | `/health` | Returns `{"status": "ok"}`. |
+| `GET` | `/privacy` | Privacy policy for the extension. |
+| `GET` | `/demo/` | Saved forms with the content script loaded. |
+| | `/admin/` | Admin interface (password protected). |
 
-## Tests
+`POST /help` request:
+
+```json
+{
+  "hostname": "github.com",
+  "page_url": "https://github.com/settings/tokens/new",
+  "field": {"label": "Expiration", "placeholder": "", "name": "expiration", "id": "", "type": "select",
+            "describedby": "", "section": "", "page_title": "New fine-grained personal access token"},
+  "use_llm": true
+}
+```
+
+Response:
+
+```json
+{
+  "found": true,
+  "mode": "llm",
+  "site": "github",
+  "summary": "Enter a date when the token should expire. ...",
+  "format_hint": "Selectable duration",
+  "example": "45 days",
+  "sources": [{"title": "Managing your personal access tokens", "heading": "Creating a fine-grained personal access token", "url": "https://docs.github.com/..."}]
+}
+```
+
+`mode` is `llm`, `extractive` (excerpts only), or `none`. The extension sends `page_url` without its query string or
+fragment. Requests over the rate limit return `429` with a `Retry-After` header.
+
+## Evaluation
+
+The evaluation uses 87 fields from saved copies of 10 real forms (`eval/fixtures/`) and runs without manual labeling.
+Answers are written by `ILLINOIS_CHAT_MODEL` and graded by `EVAL_MODEL`, a different model family, so the system
+doesn't grade its own output. A second judge measures agreement between graders.
+
+| Step | Command | Output |
+|---|---|---|
+| Extract fields | `.venv/bin/python eval/extract_fields.py` | `eval/fields.jsonl` |
+| Label relevance | `.venv/bin/python eval/label_tool.py label` | `eval/labels.jsonl` |
+| Retrieval metrics | `.venv/bin/python eval/run_retrieval_eval.py --tune` | P@k, R@k, MRR, threshold accuracy |
+| Answer quality | `.venv/bin/python eval/run_judge_eval.py --second-judge llama4:16x17b` | Faithfulness, claim support, judge agreement |
+| Report | `.venv/bin/python eval/report.py` | `eval/results/REPORT.md` |
+
+`label_tool.py` has the evaluation model judge the pooled top candidates from every retrieval method; `--relabel`
+labels everything again. Use `--model` or `--judge-model` to change models for one run. Only models enabled for the
+course in Illinois Chat can be used.
+
+Results with hybrid retrieval and page context (full numbers in `eval/results/REPORT.md`):
+
+| Metric | Value |
+|---|---|
+| Precision@1 / MRR | 0.685 / 0.780 |
+| Recall@3 | 0.663 |
+| Coverage (answer shown and a relevant passage in the top 3) | 82.2% |
+| Mean faithfulness (1–5) | 4.37 |
+| Answers fully supported by cited passages | 65.3% |
+| Claims supported by cited passages | 88.7% |
+| Fields without documentation correctly reported as not found | 50.0% |
+
+Notes:
+
+- `pypi/register.html` and `gitlab/sign_up.html` are saved copies of the live pages. The other fixtures are forms that
+  need a login; they are reconstructed from the live forms' fields and marked as such in a comment at the top.
+- The Illinois Chat course has a project-wide system prompt for the popup. The labeler and judge send their own system
+  messages so they aren't bound by it.
+- Illinois Chat can add citations to files uploaded to the course. `explain.clean_text` removes them; keeping the
+  course free of uploaded files avoids them entirely.
+
+## Development
+
+Run the tests:
 
 ```bash
 cd backend && ../.venv/bin/python -m pytest -q
 ```
 
-Refresh tests use a fake doc site (`httpx.MockTransport`). To run the store tests against Postgres too, set
-`TEST_DATABASE_URL` to a throwaway database.
+Refresh tests use a fake documentation site built on `httpx.MockTransport`. To also run the Postgres store tests,
+set `TEST_DATABASE_URL` to a throwaway database.
 
-## Layout
+The extension can be tested without the real backend:
+
+```bash
+python3 extension/mock_server.py
 ```
-backend/app/        config, sites.yaml (seed), crawl, extract, chunk, text, index, retrieve, llm, explain, api
-backend/app/store/  Store interface: FileStore (data/) and PgStore (Postgres/Supabase), schema.sql
-backend/app/        refresh (check/refresh/rebuild jobs, freshness), admin (+ templates/admin, static), ratelimit, encoder (ONNX MiniLM)
-backend/cli.py      sites | check | refresh | rebuild | index | query | run-job | ping-db | init-db | migrate-to-db
-extension/          MV3 extension (config.js, content.js, background.js, options), mock_server.py, test/
-eval/               fixtures/, field_context.py (Python port of content.js extraction rules), label/eval/report scripts
-api/, vercel.json   Vercel entry point and function config (requirements.txt = runtime deps)
-.github/workflows/  refresh.yml (admin refresh jobs), keepalive.yml (Supabase keep-alive)
-Dockerfile, deploy/ container image for other hosts, HF Space push script, brand/make_icons.py (logo + icons)
+
+See [extension/README.md](extension/README.md) for details.
+
+To build a zip of the extension containing only its runtime files:
+
+```bash
+python3 deploy/package_extension.py
+```
+
+### CLI
+
+`backend/cli.py` provides these commands:
+
+| Command | Description |
+|---|---|
+| `sites` | List configured sites. |
+| `check <site>`, `refresh <site>`, `rebuild <site>` | Run a job, as in the admin interface. |
+| `query <site> <label>` | Show retrieval results for a field label; add `--explain` for the LLM answer. |
+| `run-job <id>` | Run a queued job (used by GitHub Actions). |
+| `init-db`, `migrate-to-db`, `ping-db` | Create the Postgres schema, copy file-store data into Postgres, check the connection. |
+
+## Project layout
+
+```
+backend/app/          FastAPI app: crawl, extract, chunk, index, retrieve, explain, llm, refresh, admin, ratelimit
+backend/app/store/    Storage interface with file (data/) and Postgres implementations, schema.sql
+backend/app/templates/ Admin and public pages
+backend/cli.py        Command-line interface
+backend/tests/        Test suite
+extension/            Chrome extension (Manifest V3), mock server, test page
+eval/                 Fixtures, field extraction, labeling, evaluation, report
+api/, vercel.json     Vercel entry point and function settings
+.github/workflows/    Refresh job and Supabase keep-alive workflows
+deploy/               Hugging Face Space files, extension packaging script, icon generator
 ```

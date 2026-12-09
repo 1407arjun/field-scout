@@ -23,12 +23,12 @@ async function fetchJson(url, options = {}) {
     if (res.status === 429) throw new BackendError("Too many requests from your network. Try again in a few minutes.", "rate_limited");
     const isJson = (res.headers.get("content-type") || "").includes("application/json");
     if ([502, 503, 504].includes(res.status) || (res.ok && !isJson)) {
-      throw new BackendError("The FieldScout server is waking up", "waking");
+      throw new BackendError("The FieldScout server is starting", "waking");
     }
-    if (!res.ok) throw new BackendError(`Backend returned HTTP ${res.status}`, "http");
+    if (!res.ok) throw new BackendError(`The server returned HTTP ${res.status}`, "http");
     return await res.json();
   } catch (e) {
-    if (e.name === "AbortError") throw new BackendError("Backend request timed out", "timeout");
+    if (e.name === "AbortError") throw new BackendError("The request timed out", "timeout");
     throw e;
   } finally {
     clearTimeout(timer);
@@ -43,7 +43,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       let origin = "";
       try { origin = new URL(backendUrl).origin; } catch (_) { /* fall through to the fetch error */ }
       if (origin && !(await chrome.permissions.contains({ origins: [origin + "/*"] }))) {
-        throw new BackendError(`FieldScout isn't allowed to reach ${origin}. Open the extension's options and save the backend URL again.`, "permission");
+        throw new BackendError(`FieldScout doesn't have permission to connect to ${origin}. Save the server URL again in FieldScout options`, "permission");
       }
       if (msg && msg.type === "help") {
         const data = await fetchJson(`${backendUrl}/help`, {

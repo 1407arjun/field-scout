@@ -1,11 +1,11 @@
 {% macro fresh_badge(f) -%}
-  {% if f.level == "never" %}<span class="badge grey">never indexed</span>
-  {% elif f.level == "fresh" %}<span class="badge green">fresh</span>
-  {% elif f.level == "aging" %}<span class="badge amber">aging</span>
-  {% else %}<span class="badge red">stale</span>{% endif %}
-  {% if f.config_changed %}<span class="badge amber" title="Settings were edited after the last refresh">config changed</span>{% endif %}
-  {% if f.pending_changes %}<span class="badge amber" title="Found by the last 'Check for changes'">{{ f.pending_changes }} page changes pending</span>{% endif %}
+  {% if f.level == "never" %}<span class="badge grey">Not indexed</span>
+  {% elif f.level == "fresh" %}<span class="badge green">Fresh</span>
+  {% elif f.level == "aging" %}<span class="badge amber">Aging</span>
+  {% else %}<span class="badge red">Stale</span>{% endif %}
+  {%- if f.config_changed %}<span class="badge amber" title="Settings changed after the last refresh">Settings changed</span>{% endif %}
+  {%- if f.pending_changes %}<span class="badge amber" title="Found by the last check for changes">{{ f.pending_changes }} {{ "page" if f.pending_changes == 1 else "pages" }} changed</span>{% endif %}
 {%- endmacro %}
 {% macro job_badge(j) -%}
-  {% if j %}<span class="badge {{ {'succeeded':'green','failed':'red','running':'blue','queued':'blue'}[j.status] }}">{{ j.kind }}: {{ j.status }}</span>{% endif %}
+  {% if j %}<span class="badge {{ {'succeeded':'green','failed':'red','running':'blue','queued':'grey'}[j.status] }}">{{ {'check':'Check','refresh':'Refresh','rebuild':'Rebuild'}.get(j.kind, j.kind) }} · {{ j.status }}</span>{% else %}<span class="muted">—</span>{% endif %}
 {%- endmacro %}

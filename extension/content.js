@@ -319,10 +319,10 @@
         chrome.runtime.sendMessage(msg, (res) => {
           const err = chrome.runtime.lastError;
           if (err) resolve({ ok: false, error: err.message });
-          else resolve(res || { ok: false, error: "No response from extension background" });
+          else resolve(res || { ok: false, error: "No response from the extension" });
         });
       } catch (e) {
-        resolve({ ok: false, error: "Extension was reloaded — refresh this page. (" + e.message + ")" });
+        resolve({ ok: false, error: "FieldScout was updated or reloaded. Refresh this page to use it" });
       }
     });
   }
@@ -377,13 +377,13 @@
   function renderError(field, message, retry, code) {
     const limited = code === "rate_limited";
     popup.replaceChildren(header(field.label || field.placeholder || field.name,
-      limited ? { cls: "none", text: "Busy" } : { cls: "err", text: "Backend unreachable" }));
+      limited ? { cls: "none", text: "Busy" } : { cls: "err", text: "Can't connect" }));
     const body = h("div", "body");
     if (limited) {
       body.appendChild(h("p", "muted", message || "Too many requests. Try again in a few minutes."));
     } else {
-      body.appendChild(h("p", "error", "Couldn't reach the FieldScout backend."));
-      body.appendChild(h("p", "muted", `${message || "Unknown error"}. Check that the server is running at ${settings.backendUrl} (see extension options).`));
+      body.appendChild(h("p", "error", "Couldn't connect to the FieldScout server."));
+      body.appendChild(h("p", "muted", `${message || "Unknown error"}. If this keeps happening, check the server URL in FieldScout options.`));
     }
     const btn = h("button", "retry", "Retry");
     btn.type = "button";
@@ -393,14 +393,14 @@
   }
   function renderResult(field, d) {
     const found = !!d.found && d.mode !== "none";
-    const pill = !found ? { cls: "none", text: "No documentation found" }
-      : d.mode === "llm" ? { cls: "llm", text: "Documentation-grounded" }
-      : { cls: "extractive", text: "Doc excerpts" };
+    const pill = !found ? { cls: "none", text: "Not documented" }
+      : d.mode === "llm" ? { cls: "llm", text: "From the docs" }
+      : { cls: "extractive", text: "Excerpts" };
     popup.replaceChildren(header(field.label || field.placeholder || field.name, pill));
     const body = h("div", "body");
     if (!found) {
       body.appendChild(h("p", "muted", d.summary ? String(d.summary)
-        : "No documentation found for this field in this site's official docs."));
+        : "This site's documentation doesn't cover this field."));
     } else {
       if (d.summary) body.appendChild(h("p", "summary", d.summary));
       if (d.format_hint) {
@@ -462,7 +462,7 @@
       requestHelp(field, false).then((fast) => {
         if (stale() || finalShown) return;
         if (fast && fast.code === "waking") return; // handled by the main request below
-        if (fast && fast.ok && fast.data && fast.data.found) renderLoading(field, "Writing a summary from the documentation…");
+        if (fast && fast.ok && fast.data && fast.data.found) renderLoading(field, "Summarizing the documentation…");
         else if (fast && fast.ok) { finalShown = true; renderResult(field, fast.data); }
         reposition();
       });
@@ -475,7 +475,7 @@
           // The shared server sleeps when idle; keep the spinner and retry until it is up.
           wakeTries++;
           finalShown = false;
-          renderLoading(field, "The FieldScout server is waking up (about a minute)…");
+          renderLoading(field, "The FieldScout server is starting. This can take up to a minute…");
           setTimeout(() => { if (!stale()) run(); }, WAKE_RETRY_MS);
           return;
         } else {
@@ -496,7 +496,7 @@
     badge.classList.remove("open");
   }
 
-  // Field already focused before we loaded (e.g. autofocus)?
+  // Handle a field that was focused before this script loaded (e.g. autofocus).
   if (isActive()) maybeAttach(deepActiveElement());
 
   // ---------------------------------------------------------------- styles
@@ -506,12 +506,12 @@
 * { box-sizing: border-box; }
 .badge {
   position: fixed; width: 20px; height: 20px; padding: 0; margin: 0;
-  border: none; border-radius: 50%; background: #1f6feb; color: #fff;
+  border: none; border-radius: 50%; background: #185fa5; color: #fff;
   font: 700 13px/20px system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center;
   cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.3); opacity: .85;
 }
-.badge:hover, .badge.open { opacity: 1; background: #0b57d0; }
-.badge:focus-visible { outline: 2px solid #0b57d0; outline-offset: 2px; }
+.badge:hover, .badge.open { opacity: 1; background: #134d87; }
+.badge:focus-visible { outline: 2px solid #134d87; outline-offset: 2px; }
 .badge[hidden], .popup[hidden] { display: none; }
 .popup {
   position: fixed; max-height: min(420px, calc(100vh - 16px)); overflow: auto;
@@ -523,7 +523,7 @@
 .title { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .pill.llm { background: #dafbe1; color: #116329; }
-.pill.extractive { background: #ddf4ff; color: #0550ae; }
+.pill.extractive { background: #e6f1fb; color: #185fa5; }
 .pill.none { background: #eaeef2; color: #57606a; }
 .pill.err { background: #ffebe9; color: #a40e26; }
 .close { flex: none; border: none; background: none; font: 18px/1 system-ui, sans-serif; color: #57606a; cursor: pointer; padding: 0 2px; }
@@ -540,10 +540,10 @@ code.v { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; backgrou
 .sources { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eaeef2; }
 .sources ul { margin: 4px 0 0; padding-left: 18px; }
 .sources li { margin: 2px 0; overflow-wrap: anywhere; }
-.sources a { color: #0969da; text-decoration: none; }
+.sources a { color: #1a64b0; text-decoration: none; }
 .sources a:hover { text-decoration: underline; }
 .loading { display: flex; align-items: center; gap: 8px; color: #57606a; }
-.spinner { width: 14px; height: 14px; border: 2px solid #d0d7de; border-top-color: #1f6feb; border-radius: 50%; animation: spin .8s linear infinite; }
+.spinner { width: 14px; height: 14px; border: 2px solid #d0d7de; border-top-color: #185fa5; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .retry { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid #d0d7de; background: #f6f8fa; cursor: pointer; }
 @media (prefers-color-scheme: dark) {
@@ -551,7 +551,12 @@ code.v { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; backgrou
   .head, .sources { border-color: #30363d; }
   .muted, .k, .close { color: #8d96a0; }
   code.v, .retry { background: #21262d; color: #e6edf3; border-color: #30363d; }
-  .sources a { color: #4493f8; }
+  .sources a { color: #6cb0f0; }
+  .pill.llm { background: rgba(46,160,67,.18); color: #56d364; }
+  .pill.extractive { background: rgba(56,139,253,.18); color: #79b8ff; }
+  .pill.none { background: rgba(110,118,129,.2); color: #9ea7b3; }
+  .pill.err { background: rgba(248,81,73,.18); color: #ff8e88; }
+  .error { color: #ff8e88; }
 }`;
   }
 })();

@@ -19,7 +19,7 @@
         req.then(async (r) => {
           const isJson = (r.headers.get("content-type") || "").includes("application/json");
           if (r.status === 429) return cb({ ok: false, code: "rate_limited", error: "Too many requests from your network. Try again in a few minutes." });
-          if ([502, 503, 504].includes(r.status) || (r.ok && !isJson)) return cb({ ok: false, code: "waking", error: "The FieldScout server is waking up" });
+          if ([502, 503, 504].includes(r.status) || (r.ok && !isJson)) return cb({ ok: false, code: "waking", error: "The FieldScout server is starting" });
           if (!r.ok) return cb({ ok: false, code: "http", error: `Backend returned HTTP ${r.status}` });
           cb({ ok: true, data: await r.json() });
         }, (e) => cb({ ok: false, code: "network", error: String(e.message || e) }));

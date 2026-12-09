@@ -6,17 +6,17 @@ colorTo: green
 sdk: docker
 app_port: 7860
 pinned: false
-short_description: Documentation-grounded help for web form fields
+short_description: Help for web form fields from official documentation
 ---
 
 # FieldScout backend
 
-Shared backend for the FieldScout browser extension (CS410 project).
+Server for the FieldScout browser extension.
 
 - `GET /health`: health check
 - `POST /help`: help for a form field (used by the extension)
 - `/admin`: admin interface (password protected)
-- `/demo/`: sample forms with the help popup injected
+- `/demo/`: saved forms with the content script loaded
 
-Configuration is set with Space **secrets**: `DATABASE_URL`, `ILLINOIS_CHAT_API_KEY`, `ILLINOIS_CHAT_COURSE`,
-`ADMIN_PASSWORD`, and `SESSION_SECRET`. See the main project README for setup steps.
+Set these as Space **secrets**: `DATABASE_URL`, `ILLINOIS_CHAT_API_KEY`, `ILLINOIS_CHAT_COURSE`,
+`ADMIN_PASSWORD`, and `SESSION_SECRET`. See the project README for details.

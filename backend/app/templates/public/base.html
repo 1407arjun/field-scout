@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}FieldScout{% endblock %}</title>
+<link rel="icon" type="image/png" href="/admin/static/favicon.png">
+<link rel="stylesheet" href="/admin/static/admin.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="/"><img src="/admin/static/logo.svg" alt="">FieldScout</a>
+    <nav class="topnav" aria-label="Main">
+      <a href="/privacy" class="{{ 'active' if request.url.path == '/privacy' }}">Privacy</a>
+      <a href="/admin/">Admin</a>
+    </nav>
+  </div>
+</header>
+<article class="doc">{% block content %}{% endblock %}</article>
+</body>
+</html>

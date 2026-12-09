@@ -7,16 +7,16 @@
 <link rel="stylesheet" href="/admin/static/admin.css">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/admin/"><img src="/admin/static/logo.svg" alt="">FieldScout <span>admin</span></a>
-  {% if is_admin %}
-  <nav>
-    <a href="/admin/">Sites</a>
-    <a href="/admin/sites/new">Add site</a>
-    <a href="/admin/export">Export YAML</a>
-    <form method="post" action="/admin/logout" class="inline"><button class="link">Log out</button></form>
-  </nav>
-  {% endif %}
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="/admin/"><img src="/admin/static/logo.svg" alt="">FieldScout <span class="tag">Admin</span></a>
+    {% if is_admin %}
+    <nav class="topnav" aria-label="Main">
+      <a href="/admin/" class="{{ 'active' if request.url.path == '/admin/' or request.url.path.startswith('/admin/sites') }}">Sites</a>
+      <form method="post" action="/admin/logout" class="inline"><button class="link">Sign out</button></form>
+    </nav>
+    {% endif %}
+  </div>
 </header>
 <main>{% block content %}{% endblock %}</main>
 <script src="/admin/static/admin.js"></script>

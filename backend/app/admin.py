@@ -10,14 +10,12 @@ import time
 from typing import Dict, List, Tuple
 from urllib.parse import urlparse
 
-import yaml
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from . import config, index, ratelimit, refresh, retrieve
+from . import config, index, ratelimit, refresh
 from .crawl import in_scope, normalize
-from .explain import explain
 from .store import get_store
 from .store.base import normalize_site
 
@@ -75,7 +73,7 @@ def same_origin(request: Request) -> bool:
 def require_write(request: Request):
     require_admin(request)
     if not same_origin(request):
-        raise HTTPException(403, "Cross-origin request rejected")
+        raise HTTPException(403, "Request blocked because it came from another site.")
 
 
 def render(request: Request, name: str, status_code: int = 200, **ctx):
@@ -92,7 +90,7 @@ def login(request: Request, password: str = Form("")):
     if not config.ADMIN_PASSWORD:
         return render(request, "admin/login.html", configured=False, error=None)
     if not same_origin(request):
-        raise HTTPException(403, "Cross-origin request rejected")
+        raise HTTPException(403, "Request blocked because it came from another site.")
     if not ratelimit.allow("login", ratelimit.client_id(request), 5, 300):
         return render(request, "admin/login.html", configured=True,
                       error="Too many attempts. Wait a few minutes and try again.")
@@ -233,7 +231,7 @@ def site_page(request: Request, key: str):
     store = get_store()
     cfg = store.get_site(key)
     if cfg is None:
-        raise HTTPException(404, "No such site")
+        raise HTTPException(404, "There is no site with that key.")
     return render(request, "admin/site.html", key=key, cfg=cfg, stats=store.stats(key),
                   fresh=refresh.freshness(cfg), jobs=store.list_jobs(key, limit=15),
                   form=_form_from_cfg(key, cfg), errors=[], defaults=_threshold_defaults(),
@@ -246,7 +244,7 @@ async def update_site(request: Request, key: str):
     store = get_store()
     cfg_old = store.get_site(key)
     if cfg_old is None:
-        raise HTTPException(404, "No such site")
+        raise HTTPException(404, "There is no site with that key.")
     form = dict(await request.form())
     form["key"] = key
     _, cfg, errors = validate_site(form, creating=False)
@@ -264,7 +262,7 @@ async def update_site(request: Request, key: str):
 def delete_site(request: Request, key: str, confirm: str = Form("")):
     require_write(request)
     if confirm != key:
-        raise HTTPException(400, "Type the site key to confirm deletion.")
+        raise HTTPException(400, "The site was not deleted. Type the site key exactly to confirm.")
     store = get_store()
     if store.running_job(key):
         raise HTTPException(409, "Wait for the running job to finish before deleting this site.")
@@ -305,59 +303,3 @@ async def preview(request: Request):
     if any(not _is_http_url(s) for s in cfg["seeds"]):
         return JSONResponse({"error": "Seeds must be full http(s) URLs."}, status_code=400)
     return {"results": refresh.preview_scope(cfg)}
-
-
-@router.post("/api/sites/{key}/test")
-async def test_query(request: Request, key: str):
-    require_write(request)
-    form = dict(await request.form())
-    cfg = config.load_sites(fresh=True).get(key)
-    if cfg is None:
-        raise HTTPException(404)
-    field = {k: (form.get(k) or "") for k in retrieve.FIELD_KEYS}
-    idx = index.load(key)
-    res = retrieve.search(idx, field, thresholds=cfg.get("thresholds"))
-    out = {"found": res.found, "reason": res.reason, "query": res.query.tokens, "debug": res.debug,
-           "hits": [{"heading": " > ".join(h.chunk["heading_path"]), "link": h.chunk["link"],
-                     "score": round(h.score, 3), "bm25": round(h.bm25, 1), "cosine": round(h.cosine, 2),
-                     "coverage": round(h.label_coverage, 2), "text": h.chunk["text"][:300]} for h in res.hits]}
-    if form.get("use_llm") in ("on", "true", "1"):
-        out["answer"] = explain(key, cfg["name"], field, res, use_llm=True)
-    return out
-
-
-# ---------------------------------------------------------------- import / export
-@router.get("/export")
-def export_sites(request: Request):
-    require_admin(request)
-    sites = {k: {f: v[f] for f in ("name", "form_domains", "seeds", "allow", "deny", "max_pages", "thresholds",
-                                   "enabled")} for k, v in get_store().list_sites().items()}
-    body = yaml.safe_dump({"sites": sites}, sort_keys=False, allow_unicode=True)
-    return PlainTextResponse(body, media_type="application/x-yaml",
-                             headers={"Content-Disposition": 'attachment; filename="fieldscout-sites.yaml"'})
-
-
-@router.post("/import", response_class=HTMLResponse)
-async def import_sites(request: Request, file: UploadFile = File(...)):
-    require_write(request)
-    try:
-        data = yaml.safe_load((await file.read()).decode("utf-8")) or {}
-        sites = data["sites"]
-        assert isinstance(sites, dict)
-    except Exception:  # noqa: BLE001
-        raise HTTPException(400, "Expected a YAML file with a top-level 'sites:' mapping (see Export).")
-    store, errors, imported = get_store(), [], []
-    for key, raw in sites.items():
-        form = _form_from_cfg(key, normalize_site(raw or {}))
-        form["enabled"] = "on" if (raw or {}).get("enabled", True) else ""
-        k, cfg, errs = validate_site(form, creating=store.get_site(key) is None)
-        if errs:
-            errors.extend(f"{key}: {e}" for e in errs)
-            continue
-        store.save_site(k or key, cfg)
-        imported.append(key)
-    config.invalidate_sites()
-    msg = f"Imported {len(imported)} site(s): {', '.join(imported) or 'none'}."
-    if errors:
-        msg += " Skipped: " + "; ".join(errors)
-    return render(request, "admin/message.html", title="Import", message=msg)

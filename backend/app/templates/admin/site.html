@@ -1,89 +1,88 @@
 {% extends "admin/base.html" %}
 {% from "admin/_badge.html" import fresh_badge, job_badge %}
 {% from "admin/_fields.html" import site_fields %}
-{% block title %}{{ cfg.name }} · FieldScout admin{% endblock %}
+{% block title %}{{ cfg.name or key }} · FieldScout admin{% endblock %}
 {% block content %}
-<div class="row between">
-  <h1>{{ cfg.name or key }} <span class="muted">{{ key }}</span></h1>
-  <div>{{ fresh_badge(fresh) }}</div>
+<div class="crumbs"><a href="/admin/">Sites</a> / {{ key }}</div>
+<div class="page-head">
+  <div>
+    <h1>{{ cfg.name or key }}</h1>
+    <p class="sub">{{ cfg.form_domains | join(", ") }} &nbsp;{% if cfg.enabled %}{{ fresh_badge(fresh) }}{% else %}<span class="badge grey">Disabled</span>{% endif %}</p>
+  </div>
+  <div class="actions">
+    {% for kind, label, hint in (("check", "Check for changes", "Compare stored pages with the live documentation without changing the index"),
+                                 ("refresh", "Refresh", "Crawl the documentation and re-index pages that changed"),
+                                 ("rebuild", "Rebuild", "Download and re-index every page")) %}
+      <form method="post" action="/admin/sites/{{ key }}/jobs" class="inline">
+        <input type="hidden" name="kind" value="{{ kind }}">
+        <button {% if busy %}disabled{% endif %} class="{{ 'btn-primary' if kind == 'refresh' }}" title="{{ hint }}">{{ label }}</button>
+      </form>
+    {% endfor %}
+  </div>
 </div>
-{% if saved %}<p class="ok">Saved. {% if fresh.config_changed %}Run <em>Refresh</em> to apply crawl-scope changes to the index.{% endif %}</p>{% endif %}
+
+{% if saved %}<div class="flash success" role="status">Settings saved.{% if fresh.config_changed %} Run <strong>Refresh</strong> to apply crawl scope changes to the index.{% endif %}</div>{% endif %}
+{% if busy %}<div class="flash warn" role="status">A {{ busy.kind }} job is {{ busy.status }}. Other jobs are disabled until it finishes.</div>{% endif %}
 
 <section class="card">
-  <div class="stats">
-    <div><b>{{ stats.pages }}</b><span>pages</span></div>
-    <div><b>{{ stats.chunks }}</b><span>chunks</span></div>
-    <div><b title="{{ cfg.last_refreshed_at | dt }}">{{ cfg.last_refreshed_at | ago }}</b><span>last refreshed</span></div>
-    <div><b title="{{ cfg.last_checked_at | dt }}">{{ cfg.last_checked_at | ago }}</b><span>last checked</span></div>
-  </div>
+  <dl class="stats">
+    <div><dt>Pages</dt><dd>{{ stats.pages }}</dd></div>
+    <div><dt>Chunks</dt><dd>{{ stats.chunks }}</dd></div>
+    <div><dt>Last refreshed</dt><dd title="{{ cfg.last_refreshed_at | dt }}">{{ cfg.last_refreshed_at | ago }}</dd></div>
+    <div><dt>Last checked</dt><dd title="{{ cfg.last_checked_at | dt }}">{{ cfg.last_checked_at | ago }}</dd></div>
+  </dl>
   {% if fresh.last_check %}
     {% set c = fresh.last_check %}
     <details class="check-result" {% if c.changed or c.new or c.removed %}open{% endif %}>
-      <summary>Last check: <b>{{ c.changed }}</b> changed · <b>{{ c.new }}</b> new · <b>{{ c.removed }}</b> removed · {{ c.unchanged }} unchanged{% if c.errors %} · {{ c.errors }} errors{% endif %}</summary>
+      <summary>Last check: {{ c.changed }} changed, {{ c.new }} new, {{ c.removed }} removed, {{ c.unchanged }} unchanged{% if c.errors %}, {{ c.errors }} errors{% endif %}</summary>
       {% for label, urls in (("Changed", c.changed_urls), ("New", c.new_urls), ("Removed", c.removed_urls)) %}
-        {% if urls %}<h4>{{ label }}</h4><ul class="urls">{% for u in urls %}<li><a href="{{ u }}" target="_blank" rel="noopener">{{ u }}</a></li>{% endfor %}</ul>{% endif %}
+        {% if urls %}<h3>{{ label }}</h3><ul class="urls">{% for u in urls %}<li><a href="{{ u }}" target="_blank" rel="noopener">{{ u }}</a></li>{% endfor %}</ul>{% endif %}
       {% endfor %}
     </details>
   {% endif %}
-  <div class="row actions">
-    {% for kind, label, hint in (("check", "Check for changes", "Read-only: compares stored pages with the live docs"), ("refresh", "Refresh", "Re-crawl and re-index only changed pages"), ("rebuild", "Full rebuild", "Re-download and re-index every page")) %}
-      <form method="post" action="/admin/sites/{{ key }}/jobs" class="inline">
-        <input type="hidden" name="kind" value="{{ kind }}">
-        <button {% if busy %}disabled{% endif %} class="{{ 'primary' if kind == 'refresh' else '' }}" title="{{ hint }}">{{ label }}</button>
-      </form>
-    {% endfor %}
-    {% if busy %}<span class="muted">A {{ busy.kind }} job is running…</span>{% endif %}
-  </div>
 </section>
 
 <section class="card">
-  <h2>Jobs</h2>
+  <div class="card-head"><div><h2>Jobs</h2><p>The 15 most recent check, refresh and rebuild runs.</p></div></div>
+  <div class="table-wrap">
   <table class="list jobs">
-    <thead><tr><th>#</th><th>Kind</th><th>Status</th><th>Started</th><th>New</th><th>Changed</th><th>Unchanged</th><th>Removed</th><th>Chunks</th><th></th></tr></thead>
+    <thead><tr><th>ID</th><th>Job</th><th>Started</th><th class="num">New</th><th class="num">Changed</th><th class="num">Unchanged</th><th class="num">Removed</th><th class="num">Chunks</th><th>Log</th></tr></thead>
     <tbody>
     {% for j in jobs %}
       <tr data-job="{{ j.id }}" data-status="{{ j.status }}">
-        <td>{{ j.id }}</td><td>{{ j.kind }}</td><td class="js-status">{{ job_badge(j) }}</td>
-        <td>{{ j.started_at | dt }}</td><td class="js-n" data-k="pages_new">{{ j.pages_new or 0 }}</td>
-        <td class="js-n" data-k="pages_changed">{{ j.pages_changed or 0 }}</td><td class="js-n" data-k="pages_unchanged">{{ j.pages_unchanged or 0 }}</td>
-        <td class="js-n" data-k="pages_removed">{{ j.pages_removed or 0 }}</td><td class="js-n" data-k="chunks_total">{{ j.chunks_total if j.chunks_total is not none else "–" }}</td>
-        <td><details><summary>log</summary>{% if j.error %}<p class="error">{{ j.error }}</p>{% endif %}<pre class="js-log">{{ j.log }}</pre></details></td>
+        <td class="muted">#{{ j.id }}</td>
+        <td class="js-status">{{ job_badge(j) }}</td>
+        <td>{{ j.started_at | dt if j.started_at else "—" }}</td>
+        <td class="num js-n" data-k="pages_new">{{ j.pages_new or 0 }}</td>
+        <td class="num js-n" data-k="pages_changed">{{ j.pages_changed or 0 }}</td>
+        <td class="num js-n" data-k="pages_unchanged">{{ j.pages_unchanged or 0 }}</td>
+        <td class="num js-n" data-k="pages_removed">{{ j.pages_removed or 0 }}</td>
+        <td class="num js-n" data-k="chunks_total">{{ j.chunks_total if j.chunks_total is not none else "—" }}</td>
+        <td><details class="log"><summary>View</summary>{% if j.error %}<p class="error">{{ j.error }}</p>{% endif %}<pre class="js-log">{{ j.log or "No output yet." }}</pre></details></td>
       </tr>
     {% else %}
-      <tr><td colspan="10" class="muted">No jobs yet. Click <em>Refresh</em> to crawl and index this site.</td></tr>
+      <tr><td colspan="9" class="empty">No jobs yet. Run <strong>Refresh</strong> to crawl and index this site.</td></tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
 </section>
 
-<section class="card">
-  <h2>Test a field</h2>
-  <form class="js-test grid3" data-site="{{ key }}">
-    <label>Label <input name="label" required placeholder="Repository name"></label>
-    <label>Section <input name="section"></label>
-    <label>Page title <input name="page_title"></label>
-    <label>Helper text <input name="describedby"></label>
-    <label>Placeholder <input name="placeholder"></label>
-    <label class="check"><input type="checkbox" name="use_llm"> Also generate the LLM answer (slow)</label>
-    <div><button>Search</button></div>
-  </form>
-  <div class="test-result"></div>
-</section>
+<form method="post" action="/admin/sites/{{ key }}" class="card" id="settings">
+  <div class="card-head"><div><h2>Settings</h2><p>Changes to the crawl scope take effect on the next refresh.</p></div></div>
+  {% if errors %}<div class="form-section"><div class="flash error" role="alert" style="margin:0">Fix the following and save again:<ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+  {{ site_fields(form, False, defaults) }}
+  <div class="form-actions"><button class="btn-primary">Save settings</button></div>
+</form>
 
-<section class="card">
-  <h2>Settings</h2>
-  {% if errors %}<ul class="error">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-  <form method="post" action="/admin/sites/{{ key }}" class="site-form">
-    {{ site_fields(form, False, defaults) }}
-    <div class="row"><button class="primary">Save settings</button></div>
-  </form>
-</section>
-
-<section class="card danger">
-  <h2>Delete site</h2>
-  <p class="muted">Removes this site's configuration, indexed pages, chunks, job history and cached answers.</p>
-  <form method="post" action="/admin/sites/{{ key }}/delete" class="row">
-    <input name="confirm" placeholder="type {{ key }} to confirm" required> <button class="danger">Delete</button>
-  </form>
+<section class="card danger-zone">
+  <div class="card-head"><h2 class="error">Danger zone</h2></div>
+  <div class="danger-row">
+    <div><h3>Delete this site</h3><p>Removes the configuration, indexed pages, job history and cached answers. This can't be undone.</p></div>
+    <form method="post" action="/admin/sites/{{ key }}/delete">
+      <input name="confirm" placeholder="Type {{ key }} to confirm" required aria-label="Type {{ key }} to confirm" autocomplete="off">
+      <button class="btn-danger">Delete site</button>
+    </form>
+  </div>
 </section>
 {% endblock %}

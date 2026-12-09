@@ -82,7 +82,7 @@ def make_client(transport: Optional[httpx.BaseTransport] = None) -> httpx.Client
 
 
 def fetch(client: httpx.Client, url: str, known: Optional[dict] = None) -> Fetched:
-    """One GET, conditional when we have validators from a previous fetch."""
+    """One GET, conditional when validators from a previous fetch are available."""
     headers = {}
     if known:
         if known.get("etag"):

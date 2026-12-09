@@ -1,0 +1,50 @@
+{% extends "public/base.html" %}
+{% block title %}Privacy policy · FieldScout{% endblock %}
+{% block content %}
+<h1>Privacy policy</h1>
+<p class="meta">Last updated December 2026</p>
+<p>FieldScout is a browser extension that explains web form fields using the website's official documentation.
+This policy covers the extension and its server at <code>field-scout-api.vercel.app</code>.</p>
+
+<h2>What is sent, and when</h2>
+<p>Nothing is sent while you browse. When you open FieldScout's help for a form field (by clicking the
+<strong>?</strong> button or pressing <kbd>Alt</kbd>+<kbd>/</kbd>), the extension sends the server:</p>
+<ul>
+  <li>the page's address <strong>without</strong> its query string or fragment, for example
+    <code>https://github.com/settings/tokens/new</code>, and its hostname;</li>
+  <li>a description of that one field: its visible label, placeholder, <code>name</code> and <code>id</code> attributes,
+    input type, helper text, the nearest section heading, and the page title.</li>
+</ul>
+<p>FieldScout <strong>never reads or sends what you type into a field</strong>. It does not read cookies, passwords,
+browsing history, or other pages.</p>
+
+<h2>How it is used</h2>
+<ul>
+  <li>The server searches the documentation it has indexed for that website and returns an explanation with links to the sources.</li>
+  <li>For supported websites, the field description and the matching documentation passages are sent to the
+    University of Illinois <a href="https://chat.illinois.edu">Illinois Chat</a> API to write a short summary.</li>
+  <li>Explanations are cached so the next request for the same field is answered immediately. The cache is keyed by a hash
+    of the website and field description. It does not store the page address or anything that identifies you.</li>
+  <li>To limit abuse, the server counts requests per network address over a few minutes. It stores only a salted one-way
+    hash of the address, never the address itself, and deletes old counters within a day.</li>
+  <li>The hosting provider, Vercel, keeps standard short-lived request logs (time, path, status, IP address).</li>
+</ul>
+
+<h2>What is stored in your browser</h2>
+<p>Your FieldScout settings (on or off, the server URL, and sites where FieldScout is turned off) are saved with Chrome's
+<code>storage.sync</code>, which Chrome may sync across your signed-in browsers. Answers are kept in memory for the open page only.</p>
+
+<h2>What FieldScout does not do</h2>
+<ul>
+  <li>It does not sell or share data with anyone other than the services named above, and does not use it for advertising or profiling.</li>
+  <li>It does not collect personally identifiable information, health, financial, authentication, or location data, or keystrokes.</li>
+  <li>It does not use or transfer data to determine creditworthiness or for lending.</li>
+</ul>
+
+<h2>Your choices</h2>
+<p>You can turn FieldScout off everywhere or for specific sites on its options page, or remove the extension at any time.</p>
+
+<h2>Contact</h2>
+<p>FieldScout is a course project for CS 410 (Text Information Systems) at the University of Illinois Urbana-Champaign.
+Questions and issues can be raised on the project's <a href="https://github.com/1407arjun/field-scout/issues">GitHub repository</a>.</p>
+{% endblock %}

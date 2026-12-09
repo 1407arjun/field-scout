@@ -1,29 +1,70 @@
 {% macro site_fields(form, creating, defaults) -%}
-  {% if creating %}
-  <label>Key <small>short id, e.g. <code>github</code> (cannot be changed later)</small>
-    <input name="key" value="{{ form.key }}" required pattern="[a-z0-9][a-z0-9_-]{1,31}"></label>
-  {% endif %}
-  <label>Name <input name="name" value="{{ form.name }}" required></label>
-  <label>Form domains <small>websites whose forms these docs explain, one per line (subdomains included)</small>
-    <textarea name="form_domains" rows="2" placeholder="github.com">{{ form.form_domains }}</textarea></label>
-  <label>Seed URLs <small>where the crawl starts, one per line</small>
-    <textarea name="seeds" rows="4" placeholder="https://docs.example.com/account/">{{ form.seeds }}</textarea></label>
-  <label>Allowed URL prefixes <small>only links starting with one of these are followed</small>
-    <textarea name="allow" rows="4" placeholder="https://docs.example.com/account/">{{ form.allow }}</textarea></label>
-  <label>Deny patterns <small>skip any URL containing one of these, one per line (e.g. <code>?</code>, <code>/api/</code>)</small>
-    <textarea name="deny" rows="2">{{ form.deny }}</textarea></label>
-  <div class="grid3">
-    <label>Max pages <input type="number" name="max_pages" min="1" max="5000" value="{{ form.max_pages }}"></label>
-    <label class="check"><input type="checkbox" name="enabled" {% if form.enabled in (True, 'on', 'true', '1') %}checked{% endif %}> Enabled (served to the extension)</label>
-  </div>
-  <details><summary>Advanced: "no documentation" gate thresholds</summary>
-    <p class="muted small">Leave blank to use the defaults. Higher values make the popup say "No documentation found" more often.</p>
-    <div class="grid3">
-      <label>min_bm25 <input name="min_bm25" value="{{ form.min_bm25 }}" placeholder="{{ defaults.min_bm25 }}"></label>
-      <label>min_label_coverage <input name="min_label_coverage" value="{{ form.min_label_coverage }}" placeholder="{{ defaults.min_label_coverage }}"></label>
-      <label>min_cosine <input name="min_cosine" value="{{ form.min_cosine }}" placeholder="{{ defaults.min_cosine }}"></label>
+  <div class="form-section">
+    <div class="section-title"><h2>General</h2></div>
+    {% if creating %}
+    <div class="field">
+      <label for="f-key">Key</label>
+      <input id="f-key" name="key" value="{{ form.key }}" required pattern="[a-z0-9][a-z0-9_-]{1,31}" placeholder="github" style="max-width:240px">
+      <p class="note">Lowercase ID used in URLs and the API, e.g. <code>github</code>. It can't be changed later.</p>
     </div>
-  </details>
-  <div class="row"><button type="button" class="js-preview">Preview crawl scope</button><span class="muted small">Fetches only the seed pages and shows which links would be followed.</span></div>
-  <div class="preview"></div>
+    {% endif %}
+    <div class="field">
+      <label for="f-name">Name</label>
+      <input id="f-name" name="name" value="{{ form.name }}" required placeholder="GitHub" style="max-width:360px">
+    </div>
+    <div class="field">
+      <label for="f-domains">Form domains</label>
+      <textarea id="f-domains" name="form_domains" rows="2" placeholder="github.com">{{ form.form_domains }}</textarea>
+      <p class="note">Websites whose forms this documentation describes, one per line. Subdomains are included.</p>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" name="enabled" {% if form.enabled in (True, 'on', 'true', '1') %}checked{% endif %}>
+        <span>Enabled<span class="note" style="display:block">Serve answers for these domains to the extension.</span></span></label>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-title"><h2>Crawl scope</h2><p>Which documentation pages are fetched and indexed.</p></div>
+    <div class="field">
+      <label for="f-seeds">Seed URLs</label>
+      <textarea id="f-seeds" name="seeds" rows="3" placeholder="https://docs.example.com/account/">{{ form.seeds }}</textarea>
+      <p class="note">Pages where the crawl starts, one per line.</p>
+    </div>
+    <div class="field">
+      <label for="f-allow">Allowed URL prefixes</label>
+      <textarea id="f-allow" name="allow" rows="3" placeholder="https://docs.example.com/account/">{{ form.allow }}</textarea>
+      <p class="note">Only links that start with one of these prefixes are followed.</p>
+    </div>
+    <div class="field">
+      <label for="f-deny">Deny patterns <span class="optional">(optional)</span></label>
+      <textarea id="f-deny" name="deny" rows="2" placeholder="/api/">{{ form.deny }}</textarea>
+      <p class="note">Skip any URL that contains one of these strings, for example <code>?</code> or <code>/api/</code>.</p>
+    </div>
+    <div class="field">
+      <label for="f-max">Maximum pages</label>
+      <input id="f-max" type="number" name="max_pages" min="1" max="5000" value="{{ form.max_pages }}">
+    </div>
+    <div class="field">
+      <button type="button" class="js-preview">Preview crawl scope</button>
+      <p class="note">Fetches the seed pages only and lists the links that would be followed or skipped. Nothing is saved.</p>
+      <div class="preview" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <details class="disclosure"{% if form.min_bm25 or form.min_label_coverage or form.min_cosine %} open{% endif %}>
+      <summary>Answer thresholds <span class="note">Advanced</span></summary>
+      <div class="disclosure-body">
+        <p class="muted small">FieldScout shows "No documentation found" when the best match scores below these values. Leave a field blank to use the default; raise a value to make answers stricter.</p>
+        <div class="grid">
+          <div class="field"><label for="f-bm25">Minimum BM25 score</label>
+            <input id="f-bm25" name="min_bm25" value="{{ form.min_bm25 }}" placeholder="{{ defaults.min_bm25 }}" inputmode="decimal"><p class="note"><code>min_bm25</code></p></div>
+          <div class="field"><label for="f-cov">Minimum label coverage</label>
+            <input id="f-cov" name="min_label_coverage" value="{{ form.min_label_coverage }}" placeholder="{{ defaults.min_label_coverage }}" inputmode="decimal"><p class="note"><code>min_label_coverage</code>, 0–1</p></div>
+          <div class="field"><label for="f-cos">Minimum cosine similarity</label>
+            <input id="f-cos" name="min_cosine" value="{{ form.min_cosine }}" placeholder="{{ defaults.min_cosine }}" inputmode="decimal"><p class="note"><code>min_cosine</code>, 0–1</p></div>
+        </div>
+      </div>
+    </details>
+  </div>
 {%- endmacro %}

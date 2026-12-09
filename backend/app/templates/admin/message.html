@@ -1,4 +1,7 @@
 {% extends "admin/base.html" %}
+{% block title %}{{ title }} · FieldScout admin{% endblock %}
 {% block content %}
-<section class="card"><h1>{{ title }}</h1><p>{{ message }}</p><p><a href="/admin/">Back to sites</a></p></section>
+<div class="page-head"><div><h1>{{ title }}</h1></div></div>
+<div class="flash {{ level or 'warn' }}">{{ message }}</div>
+<a class="btn" href="{{ back_url or '/admin/' }}">{{ back_label or 'Back to sites' }}</a>
 {% endblock %}

@@ -1,4 +1,4 @@
-# Free Supabase projects pause after about a week without activity. This runs a tiny read query once a
+# Free Supabase projects pause after about a week without activity. This runs a small read query twice a
 # week so the shared FieldScout database stays up even when nobody uses the extension.
 # It does not crawl or refresh any documentation.
 #

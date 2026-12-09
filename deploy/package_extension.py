@@ -3,7 +3,7 @@
   python3 deploy/package_extension.py
 
 Only the files the extension needs at runtime go in (an allowlist), so development files in extension/
-(mock_server.py, test/, __pycache__/, the source SVGs, README) never ship. Checks before zipping:
+(mock_server.py, test/, __pycache__/, README) never ship. Checks before zipping:
 every file the manifest references exists, the default backend in config.js is covered by host_permissions,
 and no file name starts with "_" (Chrome refuses to load those).
 """
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXT = ROOT / "extension"
 DIST = ROOT / "dist"
 FILES = ["manifest.json", "background.js", "config.js", "content.js", "options.html", "options.js",
-         "icons/icon16.png", "icons/icon32.png", "icons/icon48.png", "icons/icon128.png"]
+         "icons/icon16.png", "icons/icon32.png", "icons/icon48.png", "icons/icon128.png", "icons/logo.svg"]
 
 
 def referenced(manifest: dict) -> set:

@@ -41,7 +41,7 @@ def test_wrong_password_and_login_rate_limit(client):
 
 def test_disabled_without_password(client, monkeypatch):
     monkeypatch.setattr(config, "ADMIN_PASSWORD", "")
-    assert "admin interface is disabled" in client.get("/admin/login").text
+    assert "admin interface is turned off" in client.get("/admin/login").text
     assert client.get("/admin/", follow_redirects=False).status_code == 303
 
 
@@ -51,7 +51,7 @@ def test_create_edit_and_delete_site(client, file_store):
     assert r.status_code == 303 and r.headers["location"].startswith("/admin/sites/ex")
     assert file_store.get_site("ex")["deny"] == ["?"]
     page = client.get("/admin/sites/ex").text
-    assert "Example" in page and "Check for changes" in page and "never indexed" in page
+    assert "Example" in page and "Check for changes" in page and "Not indexed" in page
 
     r = client.post("/admin/sites/ex", data={**SITE, "name": "Renamed", "max_pages": "10"}, headers=ORIGIN,
                     follow_redirects=False)
@@ -84,17 +84,6 @@ def test_cross_origin_writes_rejected(client, file_store):
     assert file_store.list_sites() == {}
 
 
-def test_export_and_import_roundtrip(client, file_store):
-    login(client)
-    client.post("/admin/sites", data=SITE, headers=ORIGIN)
-    yaml_text = client.get("/admin/export").text
-    assert "ex:" in yaml_text and "docs.example.com" in yaml_text
-    file_store.delete_site("ex")
-    config.invalidate_sites()
-    r = client.post("/admin/import", files={"file": ("s.yaml", yaml_text, "application/x-yaml")}, headers=ORIGIN)
-    assert "Imported 1 site" in r.text and file_store.get_site("ex")["name"] == "Example"
-
-
 def test_job_endpoint_starts_and_reports(client, file_store, monkeypatch):
     from app import refresh
     login(client)
@@ -120,3 +109,17 @@ def test_help_rate_limit(client, file_store, monkeypatch):
     # Spoofed left-most entries don't help.
     body["field"]["label"] = "Email new"
     assert client.post("/help", json=body, headers={"x-forwarded-for": "5.5.5.5, 1.2.3.4"}).status_code == 429
+
+
+def test_public_pages_render(client):
+    for path, text in (("/", "Supported sites"), ("/privacy", "Privacy policy"), ("/demo/", "Demo forms")):
+        r = client.get(path)
+        assert r.status_code == 200 and text in r.text, path
+
+
+def test_admin_errors_are_html_and_api_errors_stay_json(client, file_store):
+    login(client)
+    r = client.get("/admin/sites/missing")
+    assert r.status_code == 404 and "text/html" in r.headers["content-type"] and "no site with that key" in r.text
+    r = client.get("/admin/api/jobs/999")
+    assert r.status_code == 404 and r.headers["content-type"].startswith("application/json")

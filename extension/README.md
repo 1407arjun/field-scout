@@ -1,62 +1,79 @@
-# FieldScout Chrome extension (Manifest V3)
+# FieldScout extension
 
-Shows a **?** badge next to the form field you focus. Clicking it (or pressing **Alt+/**) opens a popup with help text
-from the backend's `/help` endpoint. That text is grounded in the site's official documentation. Plain JS, no build step.
+Chrome extension (Manifest V3) that adds a **?** button to the focused form field. Clicking it, or pressing
+<kbd>Alt</kbd>+<kbd>/</kbd>, opens a popup with an explanation from the FieldScout server's `/help` endpoint.
+Plain JavaScript with no build step.
 
-| File | Role |
-|---|---|
-| `config.js` | Default backend URL (`FIELDSCOUT_DEFAULT_BACKEND`), the hosted Vercel backend. It must match `host_permissions` in the manifest. |
-| `manifest.json` | MV3 manifest: content script on `<all_urls>`, `storage`, host access to the hosted backend only. `localhost`, `127.0.0.1` and other `https://` origins are optional permissions, requested from the options page when the backend URL is changed. |
-| `content.js` | Field detection (focusin delegation, so fields added later work too), context extraction, badge and popup in a Shadow DOM, per-field cache. Styles are inlined in the shadow root. |
-| `background.js` | Service worker that sends `POST /help` and `GET /health` (so HTTPS pages can reach the HTTP localhost backend) |
-| `options.html` / `options.js` | Backend URL (asks Chrome for permission to reach a non-default backend), global on/off, list of disabled hostnames, "Test connection" button |
-| `mock_server.py` | Stdlib-only fake backend with canned `/help` responses, plus a test page at `/test/` |
-| `test/` | Test form page and a `chrome.*` shim so `content.js` can run without installing the extension |
+## Install
 
-## Load in Chrome
-1. Go to `chrome://extensions` and turn on **Developer mode**.
+1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and select this `extension/` folder.
-3. It uses the hosted backend by default. To use a local one, open the toolbar icon (or **Details → Extension options**), set
-   `http://localhost:8000`, click **Save**, and allow the permission Chrome asks for.
 
-If Chrome says it can't load a file or folder starting with `_`, delete `extension/__pycache__/` (Python creates it
-if something imports `mock_server.py`).
+The extension uses the hosted server by default. To use a local server, open FieldScout's options (click the toolbar
+icon, or **Details → Extension options**), set the server URL to `http://localhost:8000`, click **Save**, and allow
+the permission Chrome asks for.
 
-## Share as a zip
-`python3 deploy/package_extension.py` builds `dist/fieldscout-extension-<version>.zip` with only the runtime files
-(no mock server, tests or `__pycache__`). Unzip it and use **Load unpacked** on the folder. The extension's privacy
-policy is served by the backend at `/privacy`.
+If Chrome reports that it can't load a file or folder starting with `_`, delete `extension/__pycache__/`. Python creates
+it when `mock_server.py` is imported.
 
-## Test with the mock backend
+## Files
+
+| File | Purpose |
+|---|---|
+| `manifest.json` | Content script on all sites, `storage` permission, and host access to the hosted server only. `localhost`, `127.0.0.1`, and other `https://` servers are optional permissions, requested from the options page. |
+| `config.js` | Default server URL (`FIELDSCOUT_DEFAULT_BACKEND`). Must match `host_permissions` in the manifest. |
+| `content.js` | Detects fields, extracts their context, and renders the button and popup in a shadow root. |
+| `background.js` | Service worker that sends `POST /help` and `GET /health`, so pages served over HTTPS can reach a local HTTP server. |
+| `options.html`, `options.js` | On/off switch, sites where FieldScout is turned off, server URL, and a connection test. |
+| `mock_server.py` | Fake server with canned `/help` responses and a test page. Uses only the standard library. |
+| `test/` | Test form and a `chrome.*` shim so `content.js` runs without installing the extension. |
+
+## Testing with the mock server
+
 ```bash
 python3 extension/mock_server.py
 ```
-Open <http://localhost:8000/test/>. Focus a field and click **?**. The mock picks a response mode from the field's text:
-* "Repository name": **Documentation-grounded** (mode `llm`), with format, example and 3 sources. The canned response also
-  includes a `<b>` tag, which should show as literal text, and a `javascript:` URL, which should show as plain text, not a link.
-* "Description (excerpt mode)": **Doc excerpts** (mode `extractive`).
-* The field under "Nothing documented here": **No documentation found**.
-* Stop the server and open help on a field that wasn't cached yet: you should see the **Backend unreachable** state and a Retry button.
 
-The mock server prints each `field` payload it receives, so you can check what context was extracted.
-The test page also runs without the extension installed: it loads `content.js` through `test/chrome_shim.js`.
-If the extension is installed, the page uses the extension instead.
-You can run the mock on another port with `python3 extension/mock_server.py 8765`. The shim then uses that same origin.
-To use the real extension with it, allow `localhost` from the options page.
+Open <http://localhost:8000/test/>, focus a field, and click **?**. The mock chooses a response from the field's label:
 
-With the real backend, run it on port 8000 instead and try github.com/new, GitLab's new project page, PyPI, or Zenodo upload.
+| Field | Expected popup |
+|---|---|
+| Repository name | **From the docs** label, with a format, an example, and three sources. The response also contains a `<b>` tag and a `javascript:` URL; both must appear as plain text. |
+| Description (excerpt mode) | **Excerpts** label (`extractive` mode). |
+| The field under "Nothing documented here" | **Not documented** label. |
+| Any uncached field after stopping the server | **Can't connect** label with a Retry button. |
 
-## Behaviour notes
-* Fields that get a badge: `input` (except `hidden`, `submit`, `button`, `reset`, `image`, `file`), `select`, `textarea`.
-* Label lookup order: `<label for>` / wrapping label, then `aria-label`, then `aria-labelledby`, then the nearest preceding text (stops at headings).
-  `section` is the `<fieldset>` legend if there is one, else the nearest preceding h1–h4.
-* Responses are cached in memory per `hostname + path + field key`. Errors are not cached.
-* The popup closes on Escape (focus goes back to the field), on an outside click, or when focus moves to another field.
-  It repositions on scroll and resize.
-* All response text is inserted with `textContent`. Source links are allowed only for `http(s)` URLs and open in a new tab
-  with `rel="noopener noreferrer"`. At most 3 sources are shown.
-* Loading: the popup shows only a spinner until the LLM answer (`use_llm: true`) arrives. That can take 15–30 s on a cache miss. A hidden fast lookup (`use_llm: false`, about 0.3 s) runs at the same time. If it finds nothing, "No documentation found" shows right away. If it finds something, the spinner text changes to "Writing a summary…". Its excerpts are shown only if the LLM call fails.
-* Field skip rules match `eval/field_context.py`: honeypots (`aria-hidden`, or `tabindex=-1` on text fields), `type=search`, and anything inside `header`, `nav`, `footer`, or `[role=search]`. A radio group uses its fieldset legend as its label.
-* With the real backend running, <http://localhost:8000/demo/> serves the eval form fixtures with this content script injected.
-* Shared backend states: if the server is starting up or briefly unavailable (non-JSON reply or 502/503/504), the popup shows "The FieldScout server is waking up
-  (about a minute)…" and retries every 8 s, up to 15 times. A 429 (rate limit) shows a *Busy* message with a Retry button.
+The mock server prints each `field` payload it receives, which is useful for checking context extraction. The test page
+works without the extension installed by loading `content.js` through `test/chrome_shim.js`. To run the mock on another
+port, pass it as an argument: `python3 extension/mock_server.py 8765`.
+
+With the real server running, <http://localhost:8000/demo/> serves the evaluation forms with the content script loaded.
+
+## Behavior
+
+- **Eligible fields:** `input` (except `hidden`, `submit`, `button`, `reset`, `image`, and `file`), `select`, and
+  `textarea`. Fields are skipped if they are honeypots (`aria-hidden`, or `tabindex=-1` on a text field), have
+  `type=search`, or sit inside `header`, `nav`, `footer`, or `[role=search]`. These rules match `eval/field_context.py`.
+- **Label:** taken from `<label for>` or a wrapping label, then `aria-label`, then `aria-labelledby`, then the nearest
+  preceding text. A radio group uses its fieldset legend. The section is the fieldset legend or the nearest preceding
+  `h1`–`h4`.
+- **Requests:** nothing is sent until the popup opens. The page URL is sent without its query string or fragment, and
+  field values are never read.
+- **Loading:** a retrieval-only request (about 0.3 s) and an LLM request start together. If retrieval finds nothing,
+  "Not documented" appears immediately; otherwise the popup waits for the LLM answer, which can take 10–30 s when it
+  isn't cached. Excerpts are shown only if the LLM request fails.
+- **Server starting:** if the server returns a non-JSON response or 502, 503, or 504, the popup retries every 8 s, up to
+  15 times. A 429 response shows **Busy** with a Retry button.
+- **Caching:** responses are cached in memory per hostname, path, and field. Errors aren't cached.
+- **Closing:** Escape (focus returns to the field), a click outside the popup, or focusing another field.
+- **Safety:** all response text is inserted with `textContent`. Source links must be `http` or `https`, open in a new
+  tab with `rel="noopener noreferrer"`, and at most three are shown.
+
+## Packaging
+
+```bash
+python3 deploy/package_extension.py
+```
+
+Builds `dist/fieldscout-extension-<version>.zip` containing only the runtime files. Unzip it and use **Load unpacked**
+on the folder. The privacy policy is served by the server at `/privacy`.

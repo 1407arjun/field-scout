@@ -1,0 +1,18 @@
+{% extends "public/base.html" %}
+{% block content %}
+<h1>FieldScout</h1>
+<p class="meta">API server for the FieldScout browser extension.</p>
+<p>FieldScout adds a help button to web form fields. When you open it, the extension asks this server for an
+explanation of the field, written from the website's official documentation and linked to its sources.</p>
+<h2>Supported sites</h2>
+{% if sites %}
+<ul>{% for s in sites %}<li><strong>{{ s.name }}</strong> <span class="muted">{{ s.form_domains | join(", ") }}</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No sites are enabled yet.</p>{% endif %}
+<h2>Endpoints</h2>
+<ul>
+  <li><code>POST /help</code>: help for one form field</li>
+  <li><code>GET /sites</code>: enabled sites and whether each is indexed</li>
+  <li><code>GET /health</code>: liveness check</li>
+</ul>
+<p><a href="/privacy">Privacy policy</a></p>
+{% endblock %}
