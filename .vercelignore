@@ -7,7 +7,6 @@ data/
 .claude/
 .github/
 deploy/
-Dockerfile
 eval/results/
 eval/*.jsonl
 eval/*.py

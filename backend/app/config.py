@@ -31,9 +31,9 @@ EMBED_BACKEND = os.getenv("EMBED_BACKEND", "onnx")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 SESSION_SECRET = os.getenv("SESSION_SECRET", "")
-SECURE_COOKIES = os.getenv("SECURE_COOKIES", "1" if os.getenv("VERCEL") else "0") == "1"  # the Dockerfile sets 1 (Space is HTTPS)
+SECURE_COOKIES = os.getenv("SECURE_COOKIES", "1" if os.getenv("VERCEL") else "0") == "1"  # HTTPS-only cookie; on by default on Vercel
 
-# Where admin refresh jobs run. "thread": a background thread in this server (local, Docker).
+# Where admin refresh jobs run. "thread": a background thread in this server (local development).
 # "github": a GitHub Actions workflow (.github/workflows/refresh.yml) - used on Vercel, where a function
 # can't keep working after it responds and is capped at 300 s.
 ON_VERCEL = bool(os.getenv("VERCEL"))

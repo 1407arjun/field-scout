@@ -1,4 +1,4 @@
-# Runtime dependencies of the FieldScout API (Vercel, Docker, GitHub Actions refresh jobs).
+# Runtime dependencies of the FieldScout API (Vercel and the GitHub Actions refresh jobs).
 # Development extras (pytest, the optional torch pipeline) are in backend/requirements.txt.
 fastapi>=0.110
 uvicorn>=0.27

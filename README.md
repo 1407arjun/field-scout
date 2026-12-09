@@ -114,7 +114,7 @@ Settings are read from environment variables and from `.env` in the repository r
 | Variable | Default | Description |
 |---|---|---|
 | `ILLINOIS_CHAT_API_KEY` | | API key for Illinois Chat. Required for LLM answers. |
-| `ILLINOIS_CHAT_COURSE` | | Illinois Chat course name, e.g. `field-scout`. |
+| `ILLINOIS_CHAT_COURSE` | | Illinois Chat course name. Required for LLM answers. |
 | `ILLINOIS_CHAT_MODEL` | `qwen3:32b` | Model that writes answers. |
 | `EVAL_MODEL` | `gpt-oss:120b` | Model used for evaluation labels and judging. |
 | `LLM_TIMEOUT_S` | `60` | Timeout for one LLM request, in seconds. |
@@ -221,11 +221,6 @@ The vectors are identical to the PyTorch ones.
 | Vercel Hobby | 300 s per request, 4 active CPU-hours and 1M requests per month. A new instance downloads the model and loads indexes, which takes a few seconds; the popup retries while the server starts. |
 | GitHub Actions | Unlimited for public repositories; 2,000 minutes per month for private ones. Scheduled workflows are turned off after 60 days without commits. Re-enable the keep-alive from the **Actions** tab if that happens. |
 | Supabase | 500 MB database (the four sites use about 21 MB). Projects pause after a week without activity, which the keep-alive workflow prevents. |
-
-### Other hosts
-
-The `Dockerfile` runs the same app on any container host; refresh jobs then run in a background thread. Hugging Face
-Docker Spaces require a paid plan; `deploy/push_space.sh` pushes the app to a Space.
 
 ## API
 
@@ -355,5 +350,5 @@ extension/            Chrome extension (Manifest V3), mock server, test page
 eval/                 Fixtures, field extraction, labeling, evaluation, report
 api/, vercel.json     Vercel entry point and function settings
 .github/workflows/    Refresh job and Supabase keep-alive workflows
-deploy/               Hugging Face Space files, extension packaging script, icon generator
+deploy/               Extension packaging script, icon generator
 ```
