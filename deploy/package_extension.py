@@ -1,4 +1,4 @@
-"""Build the Chrome Web Store upload: dist/fieldscout-extension-<version>.zip
+"""Build a clean, shareable copy of the extension: dist/fieldscout-extension-<version>.zip
 
   python3 deploy/package_extension.py
 

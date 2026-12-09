@@ -159,7 +159,8 @@ hash of the address, never the address itself, and old counters are deleted with
 
 <h2>Contact</h2>
 <p>FieldScout was built as a course project for CS 410 (Text Information Systems) at the University of Illinois Urbana-Champaign.
-Questions can be sent through the developer contact on the extension's Chrome Web Store page.</p>
+Questions and issues can be raised on the project's
+<a href="https://github.com/1407arjun/field-scout/issues">GitHub repository</a>.</p>
 </body></html>"""
 
 

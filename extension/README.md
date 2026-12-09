@@ -22,10 +22,10 @@ from the backend's `/help` endpoint. That text is grounded in the site's officia
 If Chrome says it can't load a file or folder starting with `_`, delete `extension/__pycache__/` (Python creates it
 if something imports `mock_server.py`).
 
-## Publish to the Chrome Web Store
-`python3 deploy/package_extension.py` builds `dist/fieldscout-extension-<version>.zip` from an allowlist of runtime files.
-The listing text, permission justifications and privacy answers are in `deploy/webstore/LISTING.md`. The privacy policy
-is served by the backend at `/privacy`.
+## Share as a zip
+`python3 deploy/package_extension.py` builds `dist/fieldscout-extension-<version>.zip` with only the runtime files
+(no mock server, tests or `__pycache__`). Unzip it and use **Load unpacked** on the folder. The extension's privacy
+policy is served by the backend at `/privacy`.
 
 ## Test with the mock backend
 ```bash
