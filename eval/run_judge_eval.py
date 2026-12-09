@@ -1,6 +1,6 @@
 """Explanation accuracy via LLM-as-a-judge.
 
-  python eval/run_judge_eval.py [--limit N] [--site S] [--workers 4] [--judge-model M] [--second-judge M2]
+  python eval/run_judge_eval.py [--limit N] [--site S] [--workers 4] [--judge-model M] [--second-judge M2] [--new-only]
 
 For each field, runs the full pipeline (hybrid retrieval -> grounded explanation, written by
 ILLINOIS_CHAT_MODEL). When the answer is LLM-written, a judge prompt run on a *different* model
@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from common import RESULTS, config, index, load_fields, retrieve, site_thresholds
+from common import RESULTS, config, index, load_fields, read_jsonl, retrieve, site_thresholds
 
 from app import llm
 from app.explain import _passage_block, explain
@@ -112,6 +112,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--judge-model", default=config.EVAL_MODEL)
     ap.add_argument("--second-judge", help="optional second judge model for an agreement check")
+    ap.add_argument("--new-only", action="store_true",
+                    help="keep rows already in results/judge.jsonl and only run fields that are missing")
     a = ap.parse_args()
     if a.judge_model == config.ILLINOIS_CHAT_MODEL:
         print(f"warning: the judge ({a.judge_model}) is the same model that writes the answers", flush=True)
@@ -120,8 +122,14 @@ def main():
         index.load(s)
     if index.dense_available():
         index.embed_texts(["warm up"])  # load the encoder before worker threads start
+    done = {}
+    if a.new_only and (RESULTS / "judge.jsonl").exists():
+        done = {r["field_id"]: r for r in read_jsonl(RESULTS / "judge.jsonl")}
+        print(f"keeping {len(done)} existing rows", flush=True)
+    todo = [r for r in fields if r["field_id"] not in done]
     with ThreadPoolExecutor(a.workers) as ex:
-        rows = list(ex.map(lambda r: run_one(r, a.judge_model, a.second_judge), fields))
+        new_rows = {r["field_id"]: r for r in ex.map(lambda r: run_one(r, a.judge_model, a.second_judge), todo)}
+    rows = [done.get(r["field_id"]) or new_rows[r["field_id"]] for r in fields]
     with open(RESULTS / "judge.jsonl", "w") as fh:
         for r in rows:
             fh.write(json.dumps(r) + "\n")

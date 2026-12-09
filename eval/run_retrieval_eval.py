@@ -3,7 +3,7 @@
   python eval/run_retrieval_eval.py [--tune]
 
 Metrics (over fields that have >=1 relevant chunk):
-  P@k, R@k for k in {1,3,5}, MRR@10 — per method (bm25/dense/hybrid) x query variant (label-only / label+context)
+  P@1, P@5, R@3, R@5, and MRR@10 — per method (bm25/dense/hybrid) x query variant (label-only / label+context)
 Not-found gate (over all labeled fields, hybrid + context):
   coverage      = fields with docs where gate says found AND a relevant chunk is in the top 3
   false-found   = fields labeled "no doc" where the gate still says found
@@ -18,16 +18,15 @@ import numpy as np
 
 from common import METHODS, RESULTS, index, load_fields, load_labels, retrieve, site_thresholds
 
-KS = (1, 3, 5)
+METRICS = (("P", 1), ("P", 5), ("R", 3), ("R", 5))
 
 
 def prf(ranked, relevant):
     rel = set(relevant)
     out = {}
-    for k in KS:
+    for kind, k in METRICS:
         hits = sum(1 for c in ranked[:k] if c in rel)
-        out[f"P@{k}"] = hits / k
-        out[f"R@{k}"] = hits / len(rel)
+        out[f"{kind}@{k}"] = hits / k if kind == "P" else hits / len(rel)
     rr = 0.0
     for i, c in enumerate(ranked[:10], 1):
         if c in rel:
@@ -129,7 +128,7 @@ def main():
             f.write(json.dumps(r) + "\n")
 
     print(f"Fields: {summary['n_fields']}")
-    cols = ["P@1", "P@3", "P@5", "R@3", "R@5", "MRR"]
+    cols = ["P@1", "P@5", "R@3", "R@5", "MRR"]
     print(f"{'variant':12s} " + " ".join(f"{c:>6s}" for c in cols) + "      n")
     for v in sorted(summary["retrieval"]):
         s = summary["retrieval"][v]

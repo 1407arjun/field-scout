@@ -67,3 +67,54 @@ sites:
       - https://about.zenodo.org/principles/
     deny: ["?"]
     max_pages: 300
+  npm:
+    name: npm
+    form_domains: [npmjs.com]
+    seeds:
+      - https://docs.npmjs.com/
+      - https://docs.npmjs.com/creating-and-viewing-access-tokens/
+      - https://docs.npmjs.com/about-access-tokens/
+      - https://docs.npmjs.com/creating-an-organization/
+      - https://docs.npmjs.com/creating-a-new-npm-user-account/
+    allow:
+      - https://docs.npmjs.com/
+    deny: ["?", "/cli/"]
+    max_pages: 250
+  dockerhub:
+    name: Docker Hub
+    form_domains: [hub.docker.com, app.docker.com]
+    seeds:
+      - https://docs.docker.com/docker-hub/
+      - https://docs.docker.com/docker-hub/repos/create/
+      - https://docs.docker.com/security/access-tokens/
+      - https://docs.docker.com/accounts/
+    allow:
+      - https://docs.docker.com/docker-hub/
+      - https://docs.docker.com/security/
+      - https://docs.docker.com/accounts/
+    deny: ["?"]
+    max_pages: 300
+  huggingface:
+    name: Hugging Face
+    form_domains: [huggingface.co]
+    seeds:
+      - https://huggingface.co/docs/hub/index
+      - https://huggingface.co/docs/hub/repositories-getting-started
+      - https://huggingface.co/docs/hub/security-tokens
+      - https://huggingface.co/docs/hub/spaces-overview
+    allow:
+      - https://huggingface.co/docs/hub/
+    deny: ["?"]
+    max_pages: 300
+  readthedocs:
+    name: Read the Docs
+    form_domains: [app.readthedocs.org, readthedocs.org]
+    seeds:
+      - https://docs.readthedocs.com/platform/stable/index.html
+      - https://docs.readthedocs.com/platform/stable/intro/add-project.html
+      - https://docs.readthedocs.com/platform/stable/environment-variables.html
+      - https://docs.readthedocs.com/platform/stable/automation-rules.html
+    allow:
+      - https://docs.readthedocs.com/platform/stable/
+    deny: ["?", "/api/v2/", "/changelog"]
+    max_pages: 300

@@ -150,11 +150,11 @@ def architecture():
 # ------------------------------------------------------------------ 4. retrieval results chart
 def retrieval_chart():
     # Mean reciprocal rank with page context (eval/results/REPORT.md). Single series, best method highlighted.
-    data = [("Keywords + meaning (hybrid)", 0.780, True), ("Keywords only (BM25)", 0.763, False),
-            ("Rank fusion (RRF)", 0.660, False), ("Meaning only (MiniLM)", 0.519, False)]
+    data = [("Keywords + meaning (hybrid)", 0.754, True), ("Keywords only (BM25)", 0.754, False),
+            ("Rank fusion (RRF)", 0.675, False), ("Meaning only (MiniLM)", 0.488, False)]
     W, H = 1000, 300
     b = heading(32, 44, "Retrieval quality by search method",
-                "Mean reciprocal rank on 73 fields with documentation (1.0 = the right section is always first)")
+                "Mean reciprocal rank on 196 fields with documentation (1.0 = the right section is always first). The darker bar is the method FieldScout uses.")
     x0, x1, top, bh, step = 260, 900, 96, 22, 44
     scale = (x1 - x0) / 1.0
     for t in (0, 0.25, 0.5, 0.75, 1.0):
@@ -169,7 +169,7 @@ def retrieval_chart():
         b += (f'<path d="M{x0},{y} h{w - 4} a4,4 0 0 1 4,4 v{bh - 8} a4,4 0 0 1 -4,4 h{-(w - 4)} z" fill="{color}"/>\n')
         b += text(x0 - 14, y + 15.5, [name], size=13.5, color=INK, weight=600 if best else 400, anchor="end")
         b += text(x0 + w + 8, y + 15.5, [f"{v:.3f}"], size=13, color=INK, weight=600 if best else 400)
-    return svg(W, H, b, "Mean reciprocal rank by search method: hybrid 0.780, BM25 0.763, RRF 0.660, MiniLM 0.519")
+    return svg(W, H, b, "Mean reciprocal rank by search method: hybrid 0.754, BM25 0.754, RRF 0.675, MiniLM 0.488")
 
 
 if __name__ == "__main__":

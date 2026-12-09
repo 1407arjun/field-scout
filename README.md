@@ -190,7 +190,8 @@ the site, its index, and its saved answers.
 
 ## Evaluation
 
-The evaluation uses 87 fields from saved copies of 10 real forms (`eval/fixtures/`) and runs without manual labeling.
+The evaluation uses 222 fields from 38 real forms on 8 websites (`eval/fixtures/`) and runs without manual
+labeling.
 Answers are written by one model (`qwen3:32b`) and graded by a model from a different family (`gpt-oss:120b`), so the
 system doesn't grade its own output. A third model (`llama4:16x17b`) also grades the answers, which shows how
 consistent the grading is.
@@ -201,63 +202,89 @@ The evaluation measures the following:
   fields without documentation are correctly reported as "Not documented".
 - **Answer quality:** whether each claim in an answer is supported by the passages it cites.
 
-`pypi/register.html` and `gitlab/sign_up.html` are saved copies of the live pages. The other forms require signing in,
-so they were rebuilt from the fields on the live forms. A comment at the top of each one says so.
+`pypi/register.html` and `gitlab/sign_up.html` are saved copies of the live pages. The other forms require signing in
+or are built with JavaScript, so they were rebuilt from the labels, help text, and options on the live forms. A comment
+at the top of each one says so.
 
 Instructions for running the evaluation are in [CONTRIBUTING.md](CONTRIBUTING.md#running-the-evaluation).
 
 ## Results
 
-These results come from 87 fields on 10 forms across GitHub, GitLab, PyPI, and Zenodo. The documentation covers 73
-of the fields and doesn't cover the other 14. Full numbers are in [eval/results/REPORT.md](eval/results/REPORT.md).
+These results come from 222 fields on 38 forms across 8 websites: GitHub, GitLab, PyPI, Zenodo, npm, Docker Hub,
+Hugging Face, and Read the Docs. The documentation covers 196 of the fields and doesn't cover the other 26. Full
+numbers are in [eval/results/REPORT.md](eval/results/REPORT.md).
 
-<p align="center"><img src="docs/images/retrieval-results.svg" alt="Mean reciprocal rank by search method: keywords plus meaning (hybrid) 0.780, keywords only 0.763, rank fusion 0.660, meaning only 0.519." width="100%"></p>
+<p align="center"><img src="docs/images/retrieval-results.svg" alt="Mean reciprocal rank by search method: keywords plus meaning (hybrid) 0.754, keywords only 0.754, rank fusion 0.675, meaning only 0.488." width="100%"></p>
 
 ### Retrieval
 
-- Combining keyword and meaning search gives the best ranking. Its top result is relevant for 68.5% of fields
-  (precision@1), and its mean reciprocal rank is 0.780.
-- Keyword search does most of the work and scores 0.763 on its own. Meaning-based search scores only 0.519 on its own,
-  but it still improves the combined result.
-- Including the page title and section heading in the search helps the keyword-based methods. For hybrid search,
-  mean reciprocal rank rises from 0.704 to 0.780.
-- For 82.2% of fields with documentation, FieldScout shows an answer and a relevant section is in its top three results.
+The table below shows each search method with the page title and section heading included in the query. Precision@1
+is the share of fields whose top result is relevant. Recall@3 is the share of all relevant sections that appear in the
+top three results. Mean reciprocal rank (MRR) is higher when the first relevant section is ranked closer to the top.
 
-| Site | Precision@1 | Recall@3 | MRR | Fields |
+| Method | Precision@1 | Recall@3 | MRR |
+|---|---|---|---|
+| Keywords + meaning (hybrid) | 0.617 | **0.628** | **0.754** |
+| Keywords only (BM25) | **0.628** | 0.619 | **0.754** |
+| Rank fusion (RRF) | 0.541 | 0.522 | 0.675 |
+| Meaning only (MiniLM) | 0.347 | 0.352 | 0.488 |
+
+- Hybrid search and keyword search perform about the same and are tied on mean reciprocal rank. Keyword search
+  ranks a relevant section first slightly more often, and hybrid search places slightly more relevant sections in the
+  top three. Meaning-based search is much weaker on its own.
+- Including the page title and section heading in the query matters more than the choice of method. For hybrid search,
+  mean reciprocal rank rises from 0.642 to 0.754.
+- For 85.2% of fields with documentation, FieldScout shows an answer and a relevant section is in its top three results.
+
+The table below shows the results for each website, using hybrid search:
+
+| Site | Precision@1 | Recall@3 | MRR | Fields with documentation |
 |---|---|---|---|---|
-| GitHub | 0.667 | 0.635 | 0.761 | 24 |
-| GitLab | 0.778 | 0.728 | 0.817 | 18 |
-| PyPI | 0.583 | 0.585 | 0.736 | 12 |
-| Zenodo | 0.684 | 0.685 | 0.795 | 19 |
+| Docker Hub | 0.857 | 0.731 | 0.889 | 21 |
+| GitLab | 0.767 | 0.753 | 0.832 | 30 |
+| GitHub | 0.688 | 0.659 | 0.789 | 32 |
+| PyPI | 0.643 | 0.620 | 0.774 | 14 |
+| Read the Docs | 0.556 | 0.426 | 0.756 | 27 |
+| Zenodo | 0.625 | 0.667 | 0.755 | 24 |
+| Hugging Face | 0.462 | 0.600 | 0.659 | 26 |
+| npm | 0.318 | 0.557 | 0.560 | 22 |
+
+Results vary by website. Docker Hub scores highest, and most of its forms have a dedicated documentation page. On npm
+and Hugging Face, the most relevant section is more often ranked second or third than first.
 
 ### Answer quality
 
-`qwen3:32b` wrote 75 answers, and `gpt-oss:120b` graded each one against the passages it cited.
+`qwen3:32b` wrote 188 answers, and `gpt-oss:120b` graded 187 of them against the passages they cited (one grading
+request failed).
 
 | Metric | Value |
 |---|---|
-| Average faithfulness score (1–5) | 4.37 |
-| Individual claims supported by the cited passages | 88.7% |
-| Answers where every claim is supported | 65.3% |
+| Average faithfulness score (1–5) | 4.31 |
+| Individual claims supported by the cited passages | 87.2% |
+| Answers where every claim is supported | 62.6% |
 | Answers relevant to the field | 100% |
 
-Most answers are accurate, but about a third contain at least one detail the cited passages don't state. A second
-grader (`llama4:16x17b`) was stricter: it rated 54.7% of answers fully supported, and the two graders agreed 62.7%
-of the time (Cohen's kappa 0.23). Automatic grading is useful for comparing versions, but individual grades are noisy.
+Most claims are supported, but more than a third of answers contain at least one detail the cited passages don't
+state. A second grader (`llama4:16x17b`) rated 62.2% of answers fully supported. The two graders agreed on 58.9% of
+answers (Cohen's kappa 0.12), so automatic grading is useful for comparing versions, but individual grades are noisy.
 
 ### Undocumented fields
 
-- FieldScout showed an answer for 68 of the 73 documented fields (93.2%).
-- It said "Not documented" for 7 of the 14 undocumented fields (50%). For the other 7, it showed an answer based on
-  loosely related documentation.
+- FieldScout showed an answer for 182 of the 196 documented fields (92.9%).
+- It said "Not documented" for 14 of the 26 undocumented fields (53.8%). For the other 12, it showed an answer based
+  on loosely related documentation.
 
-The thresholds currently favor answering over staying silent. This is the weakest part of the system and the main
-target for improvement.
+The search step alone flags only 5 of the 26 undocumented fields; the rest of the "Not documented" results come from
+the language model reporting that the passages don't describe the field. All websites use the default thresholds,
+which favor answering over staying silent. This is the weakest part of the system and the main target for
+improvement.
 
 ### Limitations
 
-The test set is small (87 fields on 4 sites), the relevance labels come from a model rather than
-from people, and 8 of the 10 forms were rebuilt from the live pages because those pages require signing in.
+- The relevance labels come from a model rather than from people.
+- 36 of the 38 forms were rebuilt from the live pages because those pages require signing in or are built with
+  JavaScript. Only the GitLab and PyPI sign-up forms are saved copies.
+- Undocumented fields are a small group (26), so the "Not documented" results have a wide margin of error.
 
 ## Future work
 
@@ -282,4 +309,4 @@ evaluation, and an overview of the code are in [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## AI usage disclosure
 
-AI tools were used assist in building parts of the application, tooling and documentation such as the frontend user/admin interface, extension interface, diagrams on the documentation and researching methodologies.
+AI tools were used assist in building parts of the application, tooling, evaluation and documentation such as the frontend user/admin interface, extension interface, diagrams on the documentation, running the LLM evals and researching methodologies.

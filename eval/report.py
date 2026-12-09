@@ -16,10 +16,10 @@ def main():
         L += [f"Labeled fields: **{ret['n_fields']}**. Relevance labels are generated automatically by "
               f"{', '.join(f'`{m}`' for m in labelers)} (`eval/label_tool.py label`); no manual annotation is involved.", ""]
         L += ["## Retrieval quality (fields with documentation)", "",
-              "| Method | P@1 | P@3 | P@5 | R@3 | R@5 | MRR | n |", "|---|---|---|---|---|---|---|---|"]
+              "| Method | P@1 | P@5 | R@3 | R@5 | MRR | n |", "|---|---|---|---|---|---|---|"]
         for v in sorted(ret["retrieval"]):
             s = ret["retrieval"][v]
-            L.append(f"| {v} | {s['P@1']:.3f} | {s['P@3']:.3f} | {s['P@5']:.3f} | {s['R@3']:.3f} | "
+            L.append(f"| {v} | {s['P@1']:.3f} | {s['P@5']:.3f} | {s['R@3']:.3f} | "
                      f"{s['R@5']:.3f} | {s['MRR']:.3f} | {s['n']} |")
         L += ["", "`+ctx` = query includes section heading and page title; otherwise label/helper/identifier only.", "",
               "### Per site (hybrid+ctx)", "", "| Site | P@1 | R@3 | MRR | n |", "|---|---|---|---|---|"]

@@ -1,0 +1,15 @@
+<!-- RECONSTRUCTED fixture: mirrors https://gitlab.com/groups/new#create-group-pane (login required or rendered by JavaScript). -->
+<html><head><title>New group · GitLab</title></head><body><main>
+<h1>Create group</h1>
+<p>Groups allow you to manage and collaborate across multiple projects.</p>
+<form>
+<label for="f1">Group name</label><input id="f1" name="group[name]" type="text" placeholder="My awesome group" aria-describedby="f1-help">
+<p id="f1-help">Must start with letter, digit, emoji, or underscore.</p>
+<label for="f2">Group URL</label><input id="f2" name="group[path]" type="text" placeholder="my-awesome-group">
+<fieldset><legend>Visibility level</legend>
+<label><input type="radio" name="group[visibility_level]" value="0"> Private</label>
+<label><input type="radio" name="group[visibility_level]" value="1"> Internal</label>
+<label><input type="radio" name="group[visibility_level]" value="2"> Public</label></fieldset>
+<label for="f4">Role</label><select id="f4" name="user[role]"><option>Software Developer</option><option>Development Team Lead</option><option>DevOps Engineer</option></select>
+<label for="f5">Who will be using this group?</label><select id="f5" name="group[setup_for_company]"><option>My company or team</option><option>Just me</option></select>
+</form></main></body></html>

@@ -10,7 +10,9 @@ from pathlib import Path
 from field_context import extract_fields
 
 HERE = Path(__file__).parent
-HOSTS = {"github": "github.com", "gitlab": "gitlab.com", "pypi": "pypi.org", "zenodo": "zenodo.org"}
+HOSTS = {"github": "github.com", "gitlab": "gitlab.com", "pypi": "pypi.org", "zenodo": "zenodo.org",
+         "npm": "www.npmjs.com", "dockerhub": "hub.docker.com", "huggingface": "huggingface.co",
+         "readthedocs": "app.readthedocs.org"}
 
 
 def main():

@@ -239,6 +239,7 @@ The [Evaluation](README.md#evaluation) section of the README describes the metho
 
 | Step | Command | Output |
 |---|---|---|
+| Build forms | `.venv/bin/python eval/make_fixtures.py` | Rebuilt forms in `eval/fixtures/` |
 | Extract fields | `.venv/bin/python eval/extract_fields.py` | `eval/fields.jsonl` |
 | Label relevance | `.venv/bin/python eval/label_tool.py label` | `eval/labels.jsonl` |
 | Retrieval metrics | `.venv/bin/python eval/run_retrieval_eval.py --tune` | P@k, R@k, MRR, threshold accuracy |

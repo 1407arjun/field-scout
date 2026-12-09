@@ -2,7 +2,8 @@
 
 A chunk never crosses a section boundary. Long sections are split into
 ~MAX_WORDS windows of whole paragraphs with one paragraph of overlap.
-Chunk ids are stable across re-indexing: hash(url#anchor) + ordinal.
+Chunk ids are stable across re-indexing: hash(url#anchor) + ordinal. When several sections on a page share an
+anchor (often none), the second and later ones hash url#anchor~k instead, so every id is unique.
 """
 import hashlib
 
@@ -10,14 +11,18 @@ MAX_WORDS = 300
 MIN_WORDS = 25
 
 
-def _cid(url: str, anchor: str, n: int) -> str:
-    return hashlib.sha1(f"{url}#{anchor}".encode()).hexdigest()[:10] + f"-{n}"
+def _cid(url: str, anchor: str, n: int, repeat: int = 0) -> str:
+    key = f"{url}#{anchor}" + (f"~{repeat}" if repeat else "")
+    return hashlib.sha1(key.encode()).hexdigest()[:10] + f"-{n}"
 
 
 def chunk_sections(sections, max_words: int = MAX_WORDS):
     chunks = []
     pending = None  # tiny section waiting to be merged into the next one with the same parent
+    seen = {}  # (url, anchor) -> sections seen so far, to keep ids unique
     for sec in sections:
+        repeat = seen.get((sec["url"], sec["anchor"]), 0)
+        seen[(sec["url"], sec["anchor"])] = repeat + 1
         paras = sec["paragraphs"]
         windows, cur, cur_words = [], [], 0
         for p in paras:
@@ -33,7 +38,7 @@ def chunk_sections(sections, max_words: int = MAX_WORDS):
         for n, win in enumerate(windows):
             text = "\n".join(win)
             chunks.append({
-                "id": _cid(sec["url"], sec["anchor"], n),
+                "id": _cid(sec["url"], sec["anchor"], n, repeat),
                 "url": sec["url"],
                 "anchor": sec["anchor"],
                 "link": sec["url"] + (f"#{sec['anchor']}" if sec["anchor"] else ""),

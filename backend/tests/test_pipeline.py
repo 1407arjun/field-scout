@@ -137,3 +137,14 @@ def test_optional_text_drops_filler():
         assert optional_text(filler) == "", filler
     assert optional_text("YYYY-MM-DD") == "YYYY-MM-DD"
     assert optional_text("Lowercase letters, digits, hyphens; no spaces") == "Lowercase letters, digits, hyphens; no spaces"
+
+
+def test_chunk_ids_unique_when_sections_share_an_anchor():
+    from app.chunk import _cid, chunk_sections
+    words = " ".join(["word"] * 30)
+    secs = [{"url": "https://d.example/p", "anchor": a, "title": "P", "heading_path": [h], "paragraphs": [words]}
+            for a, h in (("", "Header"), ("", "Intro"), ("setup", "Setup"))]
+    ids = [c["id"] for c in chunk_sections(secs)]
+    assert len(ids) == len(set(ids)) == 3
+    # The first section with a given anchor keeps the original id, so existing labels stay valid.
+    assert ids[0] == _cid("https://d.example/p", "", 0) and ids[2] == _cid("https://d.example/p", "setup", 0)
